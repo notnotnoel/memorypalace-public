@@ -1,0 +1,21 @@
+{% extends "base.html" %}{% block title %}Overview{% endblock %}{% block h1 %}Overview{% endblock %}
+{% block body %}
+<div class="card"><p><strong>Status: {{ state }}</strong></p>
+{% if problems %}<ul>{% for p in problems %}<li>{{ p }}</li>{% endfor %}</ul>{% endif %}
+<ul class="plain"><li>Model: {{ h.model }}</li><li>Jobs waiting for the Keeper: {{ h.queued_jobs }} (oldest {{ h.oldest_job_age_s }} s)</li>
+<li>Index check: {% if problems %}{{ problems|length }} problem(s){% else %}all clear{% endif %}</li></ul></div>
+<h2>What the Palace holds</h2>
+<table><caption class="muted">Counts of active items</caption><tbody>
+<tr><th scope="row">Active records</th><td>{{ o.active }}</td></tr>
+<tr><th scope="row">New in the last 7 days</th><td>{{ o.new7 }}</td></tr>
+<tr><th scope="row">Tokens held (about)</th><td>{{ o.tokens }}</td></tr>
+<tr><th scope="row">Archived</th><td>{{ o.archived }}</td></tr>
+<tr><th scope="row">Replaced by newer items</th><td>{{ o.superseded }}</td></tr>
+<tr><th scope="row">Waiting for your review</th><td>{% if o.waiting %}<a href="/review">{{ o.waiting }}</a>{% else %}0{% endif %}</td></tr>
+<tr><th scope="row">Last client activity</th><td>{% if o.last_activity %}{{ ((now - o.last_activity) / 3600)|round(1) }} h ago{% else %}none yet{% endif %}</td></tr>
+</tbody></table>
+<h2>Backup</h2>
+<div class="card">{% if o.drill %}<p>Last restore drill: <strong>{{ "passed" if o.drill.ok else "FAILED" }}</strong> at {{ o.drill.when }}. <a href="/drill">Details</a></p>
+{% else %}<p><strong>No backup check yet.</strong> Run <code>palace backup &lt;folder&gt;</code>, then <code>palace drill</code>. <a href="/drill">Details</a></p>{% endif %}</div>
+<p><a class="btn secondary" href="/">Refresh</a> <a class="btn secondary" href="/connect">Connect a client</a> <a class="btn secondary" href="/latest">Latest items</a></p>
+{% endblock %}

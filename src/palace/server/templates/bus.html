@@ -1,0 +1,7 @@
+{% extends "base.html" %}{% block title %}Bus{% endblock %}{% block h1 %}Agent bus{% endblock %}
+{% block body %}
+<p>Agents reach each other through the Palace. Every message is checked against the reader's clearance and recorded.</p>
+<table><caption class="muted">Registered agents</caption><thead><tr><th scope="col">Agent</th><th scope="col">Mode</th><th scope="col">Topics</th></tr></thead><tbody>
+{% for a in agents %}<tr><td>{{ a.name }}</td><td>{{ "Live (relay)" if a.mode == "relay" else "Mailbox" }}</td><td>{{ a.topics|join(", ") or "none" }}</td></tr>{% else %}<tr><td colspan="3">No agents registered yet.</td></tr>{% endfor %}</tbody></table>
+<p>Held messages: {{ held|length }} · Dead letters: {{ dead|length }}. <a href="/review#held">Review them</a>.</p>
+{% endblock %}

@@ -1,0 +1,8 @@
+{% extends "base.html" %}{% block title %}Classes{% endblock %}{% block h1 %}Classes of memory{% endblock %}
+{% block body %}
+<p class="muted">Only classes that exist in your Palace are listed. Counts cover active items.</p>
+{% if not rows %}<p>Nothing is stored yet.</p>{% endif %}
+<table><thead><tr><th scope="col">Class</th><th scope="col">What it is</th><th scope="col">Items</th><th scope="col">Tokens</th><th scope="col">Newest</th></tr></thead><tbody>
+{% for r in rows %}<tr><th scope="row"><a href="/latest?kind={{ r.kind|urlencode }}">{{ r.kind }}</a></th><td>{{ r.meaning or "No description yet." }}</td><td>{{ r.count }}</td><td>{{ r.tokens }}</td><td>{{ r.newest|int|timestamp }}</td></tr>{% endfor %}
+</tbody></table>
+{% endblock %}

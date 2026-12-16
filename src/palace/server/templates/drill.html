@@ -1,0 +1,5 @@
+{% extends "base.html" %}{% block title %}Restore drill{% endblock %}{% block h1 %}Restore drill{% endblock %}
+{% block body %}
+{% if d %}<div class="card"><p><strong>Last drill: {{ "Passed" if d.ok else "FAILED" }}</strong> at {{ d.when }}</p><p>{{ d.detail }}</p></div>
+{% else %}<p>No restore drill has been run yet. Run <code>palace drill</code> after your first backup.</p>{% endif %}
+{% endblock %}

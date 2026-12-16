@@ -1,0 +1,10 @@
+{% extends "base.html" %}{% block title %}Sessions{% endblock %}{% block h1 %}Sessions and hand-offs{% endblock %}
+{% block body %}
+<h2>Hand-offs</h2>
+{% if not v.handoffs %}<p>No hand-offs yet.</p>{% endif %}
+<ul class="plain">{% for h in v.handoffs %}<li class="card"><a href="/record/{{ h.id }}">{{ h.title }}</a> <span class="tag">{{ h.status }}</span> <span class="muted">to {{ h.meta.to }} · {{ h.room }}</span>
+{% if h.status == "held" %}<p class="muted">Held: the recipient cannot read this level. Declassify it from its record page to release it.</p>{% endif %}</li>{% endfor %}</ul>
+<h2>Recent sessions</h2>
+{% if not v.cards %}<p>No sessions captured yet. Run <code>palace install-harness claude-code --dry-run</code>.</p>{% endif %}
+<ul class="plain">{% for c in v.cards %}<li class="card"><a href="/record/{{ c.id }}">{{ c.title }}</a> <span class="muted">{{ c.room }}</span></li>{% endfor %}</ul>
+{% endblock %}

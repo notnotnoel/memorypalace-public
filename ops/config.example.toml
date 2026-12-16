@@ -1,0 +1,5 @@
+# Copy to ~/.palace/config.toml, then edit. Each line maps a folder on your computer to a "room" (a topic).
+# Work captured in a mapped folder can be read by your connected agents.
+# Work captured anywhere else stays private: no cloud agent can read it.
+[folders]
+"~/Projects/my-project" = "Builds/MyProject"

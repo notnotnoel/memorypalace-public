@@ -1,0 +1,22 @@
+{% extends "base.html" %}{% block title %}Needs you{% endblock %}{% block h1 %}Needs you{% endblock %}
+{% block body %}
+{% set total = n.proposals|length + n.drafts|length + n.held|length + n.dead|length + n.alerts|length %}
+<p>{% if total == 0 %}Nothing needs you right now.{% else %}{{ total }} thing(s) need you. Five new suggestions at most appear each day.{% endif %}</p>
+{% for a in n.alerts %}<div class="card"><strong>Problem:</strong> {{ a }}</div>{% endfor %}
+<h2 id="props">Suggestions ({{ n.proposals|length }})</h2>
+{% for p in n.proposals %}<div class="card">
+<p><span class="tag">{{ p.meta.review or p.kind }}</span> <a href="/record/{{ p.id }}">Details</a></p>
+<p>{{ p.text }}</p>
+<p class="muted">Based on {{ (p.meta.proposal.evidence if p.meta.proposal else [])|length }} record(s). Nothing changes until you choose.</p>
+<form method="post" action="/review/decide"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="id" value="{{ p.id }}">
+<button type="submit" name="approve" value="1">Yes, apply</button> <button class="secondary" type="submit" name="approve" value="0">No, dismiss</button></form></div>{% endfor %}
+<h2 id="drafts">Draft hand-offs ({{ n.drafts|length }})</h2>
+{% for d in n.drafts %}<div class="card"><p>{{ d.title }}</p><p class="muted">Room: {{ d.room }}. Written by the Observer from a session with work left over.</p>
+<form method="post" action="/review/draft"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="id" value="{{ d.id }}">
+<button type="submit" name="approve" value="1">Publish hand-off</button> <button class="secondary" type="submit" name="approve" value="0">Discard</button></form></div>{% endfor %}
+<h2 id="held">Held messages ({{ n.held|length }})</h2>
+{% for h in n.held %}<div class="card"><p>{{ h.title }}</p><p class="muted">Held: the recipient is not cleared to read it. Declassify what it carries, then release it.</p>
+<form method="post" action="/bus/release"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="id" value="{{ h.id }}"><button type="submit">Release</button></form></div>{% endfor %}
+<h2 id="dead">Dead letters ({{ n.dead|length }})</h2>
+{% for d in n.dead %}<div class="card">{{ d.title }} <span class="tag">stopped: too many hops</span></div>{% endfor %}
+{% endblock %}

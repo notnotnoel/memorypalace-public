@@ -1,0 +1,6 @@
+{% extends "base.html" %}{% block title %}Imports{% endblock %}{% block h1 %}Import reconciliation{% endblock %}
+{% block body %}
+<p>{{ rep.sources }} source note(s) tracked; {{ rep.suppressed }} suppressed (forgotten, will not be re-imported).</p>
+<table><caption class="muted">Most recent sources</caption><thead><tr><th scope="col">Source</th><th scope="col">Status</th></tr></thead><tbody>
+{% for r in rep.recent %}<tr><td>{{ r.source }}</td><td>{{ "Suppressed" if r.suppressed else "Imported" }}</td></tr>{% endfor %}</tbody></table>
+{% endblock %}

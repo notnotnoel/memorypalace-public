@@ -1,0 +1,93 @@
+[project]
+name = "palace"
+version = "0.1.0"
+description = "MemoryPalace: one local memory shared by your AI agents"
+readme = "README.md"
+requires-python = ">=3.13"
+dependencies = [
+    "a2a-sdk>=1.4.0",
+    "fastapi>=0.165.2",
+    "httpx>=0.29.0",
+    "jinja2>=3.1.6",
+    "mcp<2",
+    "pydantic>=2.14.4",
+    "pyotp>=2.12.4",
+    "pyrage>=1.4.0",
+    "ruamel-yaml>=0.19.1",
+    "sqlite-vec>=0.1.9",
+    "typer>=0.29.3",
+    "uvicorn>=0.55.0",
+    "zstandard>=0.26.0",
+]
+
+[project.scripts]
+palace = "palace.cli.main:app"
+
+[build-system]
+requires = ["uv_build>=0.13.9,<0.14.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "axe-playwright-python>=0.1.10",
+    "hypothesis>=6.170.29",
+    "import-linter>=2.17",
+    "playwright>=1.65.3",
+    "pyright>=1.1.414",
+    "pytest>=9.2.0",
+    "pytest-asyncio>=1.5.0",
+    "ruff>=0.17.6",
+]
+
+[tool.pytest.ini_options]
+asyncio_default_fixture_loop_scope = "function"
+asyncio_mode = "auto"
+testpaths = ["tests", "conformance"]
+pythonpath = ["."]
+
+[tool.ruff]
+line-length = 140
+target-version = "py313"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
+ignore = ["E701", "E702", "B008", "B904", "UP037", "E731", "E741", "E501"]
+
+[tool.importlinter]
+root_packages = ["palace"]
+include_external_packages = true
+
+[[tool.importlinter.contracts]]
+name = "layers: core <- store <- keeper <- server <- cli"
+type = "layers"
+layers = ["palace.cli", "palace.server", "palace.keeper", "palace.store", "palace.core"]
+
+[[tool.importlinter.contracts]]
+name = "INV-9: only the router imports httpx"
+type = "forbidden"
+source_modules = ["palace.core", "palace.store", "palace.server", "palace.cli", "palace.keeper.bus", "palace.keeper.adapters", "palace.keeper.notify", "palace.keeper.passport", "palace.keeper.service", "palace.keeper.typed", "palace.keeper.review", "palace.keeper.ask", "palace.keeper.sealed", "palace.keeper.evalgate", "palace.keeper.evals", "palace.keeper.golden", "palace.keeper.clerk", "palace.keeper.recall", "palace.keeper.clerk",
+                  "palace.keeper.sessions", "palace.keeper.owner", "palace.keeper.attn", "palace.keeper.gate", "palace.keeper.importer",
+                  "palace.keeper.backup", "palace.keeper.scrub", "palace.keeper.budget", "palace.keeper.transcripts"]
+forbidden_modules = ["httpx", "requests", "urllib3", "aiohttp"]
+allow_indirect_imports = true
+
+[[tool.importlinter.contracts]]
+name = "INV-3: server never touches sqlite or the store connection modules"
+type = "forbidden"
+source_modules = ["palace.server", "palace.cli"]
+forbidden_modules = ["sqlite3", "palace.store.db", "palace.store.pools", "palace.store.writer", "palace.store.vault"]
+allow_indirect_imports = true
+
+[tool.pyright]
+include = ["src"]
+typeCheckingMode = "strict"
+pythonVersion = "3.13"
+reportMissingTypeStubs = false
+# sqlite3.Row / json are Any at the edge; Pydantic models carry the types across every privacy boundary.
+reportUnknownArgumentType = false
+reportUnknownMemberType = false
+reportUnknownVariableType = false
+reportUnknownParameterType = false
+reportUnknownLambdaType = false
+reportMissingParameterType = false

@@ -1,0 +1,6 @@
+{% extends "base.html" %}{% block title %}Map{% endblock %}{% block h1 %}Map{% endblock %}
+{% block body %}
+{% if not m.rooms %}<p>Nothing here yet. Save something from an agent, or run an import.</p>{% endif %}
+<ul class="plain">{% for r in m.rooms %}<li class="card"><a href="/records?room={{ r.room|urlencode }}"><strong>{{ r.room }}</strong></a>
+<span class="muted"> · {{ r.records }} records · about {{ r.tokens }} tokens</span></li>{% endfor %}</ul>
+{% endblock %}

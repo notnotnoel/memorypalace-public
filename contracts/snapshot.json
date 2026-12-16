@@ -1,0 +1,540 @@
+{
+  "http": {
+    "GET /a2a/agents": {
+      "operation_id": "list_agents_a2a_agents_get"
+    },
+    "GET /v1/agents": {
+      "operation_id": "agents"
+    },
+    "GET /v1/health": {
+      "operation_id": "health"
+    },
+    "GET /v1/inbox": {
+      "operation_id": "inbox"
+    },
+    "GET /v1/map": {
+      "operation_id": "map"
+    },
+    "POST /a2a": {
+      "operation_id": "palace_agent_a2a_post"
+    },
+    "POST /a2a/agents/{name}": {
+      "operation_id": "relay_agent_a2a_agents__name__post"
+    },
+    "POST /v1/ask": {
+      "operation_id": "ask"
+    },
+    "POST /v1/brief": {
+      "operation_id": "brief"
+    },
+    "POST /v1/capture": {
+      "operation_id": "capture"
+    },
+    "POST /v1/checkpoint": {
+      "operation_id": "checkpoint"
+    },
+    "POST /v1/claim": {
+      "operation_id": "claim"
+    },
+    "POST /v1/handoff": {
+      "operation_id": "handoff"
+    },
+    "POST /v1/observe": {
+      "operation_id": "observe"
+    },
+    "POST /v1/open": {
+      "operation_id": "open"
+    },
+    "POST /v1/outcome": {
+      "operation_id": "outcome"
+    },
+    "POST /v1/propose": {
+      "operation_id": "propose"
+    },
+    "POST /v1/recall": {
+      "operation_id": "recall"
+    },
+    "POST /v1/retain": {
+      "operation_id": "retain"
+    },
+    "POST /v1/send": {
+      "operation_id": "send"
+    },
+    "POST /v1/sessions": {
+      "operation_id": "sessions"
+    }
+  },
+  "mcp_tools": {
+    "brief": {
+      "in": [],
+      "out": [
+        "result"
+      ],
+      "read_only": true
+    },
+    "expand": {
+      "in": [
+        "max_tokens",
+        "ref"
+      ],
+      "out": [
+        "result"
+      ],
+      "read_only": true
+    },
+    "palace_agents": {
+      "in": [],
+      "out": [
+        "agents"
+      ],
+      "read_only": true
+    },
+    "palace_ask": {
+      "in": [
+        "budget_tokens",
+        "question",
+        "session_id"
+      ],
+      "out": [
+        "answer",
+        "citations",
+        "degraded",
+        "model"
+      ],
+      "read_only": true
+    },
+    "palace_brief": {
+      "in": [
+        "budget_tokens",
+        "folder",
+        "session_id"
+      ],
+      "out": [
+        "agent",
+        "cached",
+        "degraded",
+        "items",
+        "next_cursor",
+        "query",
+        "room",
+        "tokens_used",
+        "truncated"
+      ],
+      "read_only": true
+    },
+    "palace_bus_inbox": {
+      "in": [],
+      "out": [
+        "agent",
+        "cached",
+        "degraded",
+        "items",
+        "next_cursor",
+        "query",
+        "room",
+        "tokens_used",
+        "truncated"
+      ],
+      "read_only": true
+    },
+    "palace_checkpoint": {
+      "in": [
+        "cwd",
+        "harness",
+        "session_id",
+        "summary"
+      ],
+      "out": [
+        "accepted",
+        "duplicates"
+      ],
+      "read_only": false
+    },
+    "palace_claim": {
+      "in": [
+        "id",
+        "session_id"
+      ],
+      "out": [
+        "claimed"
+      ],
+      "read_only": false
+    },
+    "palace_handoff": {
+      "in": [
+        "artifacts",
+        "constraints",
+        "decisions",
+        "done",
+        "goal",
+        "open_questions",
+        "remaining",
+        "room",
+        "session_id",
+        "to"
+      ],
+      "out": [
+        "handoff_id",
+        "status"
+      ],
+      "read_only": false
+    },
+    "palace_inbox": {
+      "in": [],
+      "out": [
+        "agent",
+        "cached",
+        "degraded",
+        "items",
+        "next_cursor",
+        "query",
+        "room",
+        "tokens_used",
+        "truncated"
+      ],
+      "read_only": true
+    },
+    "palace_map": {
+      "in": [],
+      "out": [
+        "rooms",
+        "tier"
+      ],
+      "read_only": true
+    },
+    "palace_open": {
+      "in": [
+        "ids",
+        "session_id"
+      ],
+      "out": [
+        "agent",
+        "cached",
+        "degraded",
+        "items",
+        "next_cursor",
+        "query",
+        "room",
+        "tokens_used",
+        "truncated"
+      ],
+      "read_only": true
+    },
+    "palace_outcome": {
+      "in": [
+        "ids",
+        "result",
+        "session_id"
+      ],
+      "out": [
+        "event_id",
+        "seq"
+      ],
+      "read_only": false
+    },
+    "palace_propose": {
+      "in": [
+        "evidence",
+        "kind",
+        "text"
+      ],
+      "out": [
+        "proposal_id",
+        "status"
+      ],
+      "read_only": false
+    },
+    "palace_recall": {
+      "in": [
+        "budget_tokens",
+        "cursor",
+        "query",
+        "room",
+        "session_id",
+        "types"
+      ],
+      "out": [
+        "agent",
+        "cached",
+        "degraded",
+        "items",
+        "next_cursor",
+        "query",
+        "room",
+        "tokens_used",
+        "truncated"
+      ],
+      "read_only": true
+    },
+    "palace_retain": {
+      "in": [
+        "idempotency_key",
+        "room",
+        "scope",
+        "session_id",
+        "text",
+        "type"
+      ],
+      "out": [
+        "duplicate",
+        "event_id",
+        "room",
+        "scope",
+        "seq"
+      ],
+      "read_only": false
+    },
+    "palace_send": {
+      "in": [
+        "attach",
+        "context_id",
+        "delegate",
+        "state",
+        "task_id",
+        "text",
+        "to",
+        "topic"
+      ],
+      "out": [
+        "context_id",
+        "delivered",
+        "duplicate",
+        "hop",
+        "message_id",
+        "relay",
+        "skipped",
+        "status",
+        "task_id",
+        "topic"
+      ],
+      "read_only": false
+    },
+    "palace_sessions": {
+      "in": [
+        "level",
+        "query",
+        "session_id"
+      ],
+      "out": [
+        "events",
+        "items"
+      ],
+      "read_only": true
+    },
+    "recall": {
+      "in": [
+        "agent_id",
+        "max_tokens",
+        "query",
+        "scopes"
+      ],
+      "out": [
+        "result"
+      ],
+      "read_only": true
+    }
+  },
+  "openapi_version": "3.1.0",
+  "schemas": {
+    "AgentInfo": [
+      "description",
+      "mode",
+      "name",
+      "topics"
+    ],
+    "AgentsReply": [
+      "agents"
+    ],
+    "AskIn": [
+      "budget_tokens",
+      "question",
+      "session_id"
+    ],
+    "AskReply": [
+      "answer",
+      "citations",
+      "degraded",
+      "model"
+    ],
+    "BriefIn": [
+      "budget_tokens",
+      "folder",
+      "session_id"
+    ],
+    "CaptureIn": [
+      "text"
+    ],
+    "CheckpointIn": [
+      "cwd",
+      "harness",
+      "session_id",
+      "summary"
+    ],
+    "ClaimAck": [
+      "claimed"
+    ],
+    "ClaimIn": [
+      "id",
+      "session_id"
+    ],
+    "Event": [
+      "input",
+      "k",
+      "model",
+      "prompt",
+      "summary",
+      "t",
+      "tool"
+    ],
+    "HTTPValidationError": [
+      "detail"
+    ],
+    "HandoffAck": [
+      "handoff_id",
+      "status"
+    ],
+    "HandoffIn": [
+      "artifacts",
+      "constraints",
+      "decisions",
+      "done",
+      "goal",
+      "open_questions",
+      "remaining",
+      "room",
+      "session_id",
+      "to"
+    ],
+    "Item": [
+      "attention",
+      "author",
+      "band",
+      "id",
+      "kind",
+      "recorded",
+      "room",
+      "section",
+      "status",
+      "text",
+      "title"
+    ],
+    "ItemsReply": [
+      "agent",
+      "cached",
+      "degraded",
+      "items",
+      "next_cursor",
+      "query",
+      "room",
+      "tokens_used",
+      "truncated"
+    ],
+    "MapReply": [
+      "rooms",
+      "tier"
+    ],
+    "ObserveAck": [
+      "accepted",
+      "duplicates"
+    ],
+    "ObserveIn": [
+      "cwd",
+      "events",
+      "harness",
+      "session_id"
+    ],
+    "OpenIn": [
+      "ids",
+      "session_id"
+    ],
+    "OutcomeAck": [
+      "event_id",
+      "seq"
+    ],
+    "OutcomeIn": [
+      "ids",
+      "result",
+      "session_id"
+    ],
+    "ProposeAck": [
+      "proposal_id",
+      "status"
+    ],
+    "ProposeIn": [
+      "evidence",
+      "kind",
+      "text"
+    ],
+    "RecallIn": [
+      "budget_tokens",
+      "cursor",
+      "query",
+      "room",
+      "session_id",
+      "types"
+    ],
+    "RetainAck": [
+      "duplicate",
+      "event_id",
+      "room",
+      "scope",
+      "seq"
+    ],
+    "RetainIn": [
+      "idempotency_key",
+      "room",
+      "scope",
+      "session_id",
+      "text",
+      "type"
+    ],
+    "RoomInfo": [
+      "kinds",
+      "records",
+      "room",
+      "tokens"
+    ],
+    "Scope": [
+      "flags",
+      "rooms"
+    ],
+    "SendAck": [
+      "context_id",
+      "delivered",
+      "duplicate",
+      "hop",
+      "message_id",
+      "relay",
+      "skipped",
+      "status",
+      "task_id",
+      "topic"
+    ],
+    "SendIn": [
+      "attach",
+      "context_id",
+      "delegate",
+      "state",
+      "task_id",
+      "text",
+      "to",
+      "topic"
+    ],
+    "SessionsIn": [
+      "level",
+      "query",
+      "session_id"
+    ],
+    "SessionsReply": [
+      "events",
+      "items"
+    ],
+    "ValidationError": [
+      "ctx",
+      "input",
+      "loc",
+      "msg",
+      "type"
+    ]
+  }
+}

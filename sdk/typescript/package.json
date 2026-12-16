@@ -1,0 +1,6 @@
+{
+  "name": "@palace/sdk",
+  "version": "1.0.0",
+  "type": "module",
+  "main": "palace.ts"
+}

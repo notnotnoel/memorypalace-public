@@ -1,0 +1,23 @@
+{% extends "base.html" %}{% block title %}Connect{% endblock %}{% block h1 %}Connect a client{% endblock %}
+{% block body %}
+<h2>1. Add the client</h2>
+<form method="post" action="/connect" class="card">
+<input type="hidden" name="csrf" value="{{ csrf }}">
+<label for="name">Client name</label><input id="name" name="name" required placeholder="claude-code" list="presets">
+<datalist id="presets">{% for k, label, cmd in presets %}<option value="{{ k }}">{{ label }}</option>{% endfor %}</datalist>
+<label for="rooms">Rooms it may use</label>
+<select id="rooms" name="rooms"><option value="*">All rooms</option>{% for r in rooms %}<option value="{{ r }}">{{ r }}</option>{% endfor %}</select>
+<label for="access">Access</label><select id="access" name="access"><option value="read">Read and write (open items only)</option><option value="write">Write only</option></select>
+<p class="muted">Private and restricted items never go to a client added here. The key is saved in <code>~/.palace/tokens</code> on this Mac and is not shown.</p>
+<button type="submit">Add client</button></form>
+<h2>2. Run one command in that client</h2>
+{% if new %}<div class="card"><p>For <strong>{{ new }}</strong>:</p>
+{% for k, label, cmd in presets %}<p>{{ label }}</p><pre><code>{{ cmd.format(shim=shim, name=new) }}</code></pre>{% endfor %}</div>
+{% else %}<p class="muted">Add a client first. The command for each tool appears here.</p>{% endif %}
+<h2>Connected clients</h2>
+{% if not clients %}<p>No clients yet.</p>{% endif %}
+<table><thead><tr><th scope="col">Client</th><th scope="col">Rooms</th><th scope="col">Access</th><th scope="col">Calls (7 days)</th><th scope="col">Last seen</th><th scope="col"><span class="sr">Remove</span></th></tr></thead><tbody>
+{% for c in clients %}<tr><th scope="row">{{ c.agent }}</th><td>{{ c.rooms }}</td><td>{{ c.read }}</td><td>{{ c.calls7 }}</td><td>{% if c.last_seen %}{{ c.last_seen|int|timestamp }}{% else %}never{% endif %}</td>
+<td><form method="post" action="/connect/revoke"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="agent" value="{{ c.agent }}"><button class="danger" type="submit" aria-label="Remove {{ c.agent }}">Remove</button></form></td></tr>{% endfor %}
+</tbody></table>
+{% endblock %}

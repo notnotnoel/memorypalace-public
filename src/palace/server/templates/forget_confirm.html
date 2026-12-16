@@ -1,0 +1,7 @@
+{% extends "base.html" %}{% block title %}Confirm forget{% endblock %}{% block h1 %}Forget “{{ r.title }}”?{% endblock %}
+{% block body %}
+<p>The Palace will delete this record, anything built only from it, its search entries and its use history, and will not re-import it. Nothing is deleted for 10 minutes, so you can undo.</p>
+<p><strong>The Palace cannot erase these copies:</strong></p><ul>{% for c in cannot %}<li>{{ c }}</li>{% endfor %}</ul>
+<form method="post" action="/forget"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="id" value="{{ r.id }}">
+<p><a class="btn secondary" href="/record/{{ r.id }}" autofocus>Cancel</a> <button class="danger" type="submit">Forget after 10 minutes</button></p></form>
+{% endblock %}

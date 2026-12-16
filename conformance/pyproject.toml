@@ -1,0 +1,6 @@
+[project]
+name = "palace-conformance"
+version = "1.0.0"
+description = "Black-box conformance suite for MemoryPalace and for any implementation of the vault spec"
+requires-python = ">=3.13"
+dependencies = ["pytest", "httpx", "pyotp", "palace"]

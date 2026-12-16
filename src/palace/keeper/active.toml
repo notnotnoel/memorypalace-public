@@ -1,0 +1,4 @@
+[clerk]
+model = "default"
+prompt = "prompts/clerk.md"
+version = "1.0.0"

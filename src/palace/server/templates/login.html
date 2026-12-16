@@ -1,0 +1,9 @@
+{% extends "base.html" %}{% block title %}Sign in{% endblock %}{% block h1 %}Sign in{% endblock %}
+{% block body %}
+<p>Enter the 6-digit code from your authenticator app. You stay signed in for 15 minutes.</p>
+<form method="post" action="/login">
+<label for="code">Code</label>
+<input id="code" name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9 ]*" required autofocus>
+<p><button type="submit">Sign in</button></p>
+</form>
+{% endblock %}

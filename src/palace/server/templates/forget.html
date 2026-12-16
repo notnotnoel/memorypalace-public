@@ -1,0 +1,7 @@
+{% extends "base.html" %}{% block title %}Forget{% endblock %}{% block h1 %}Forget{% endblock %}
+{% block body %}
+<h2>Waiting to be forgotten</h2>
+{% if not pending %}<p>Nothing is pending. Open a record and choose “Forget…”.</p>{% endif %}
+{% for e in pending %}<div class="card"><p>{{ e.titles|join(", ") }}</p><p>Forgotten at <strong>{{ e.due_text }}</strong>. You can undo until then.</p>
+{% for i in e.ids %}<form method="post" action="/forget/undo"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="id" value="{{ i }}"><button class="secondary" type="submit">Undo</button></form>{% endfor %}</div>{% endfor %}
+{% endblock %}
