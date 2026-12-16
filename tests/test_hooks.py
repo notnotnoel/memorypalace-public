@@ -105,3 +105,20 @@ def test_install_harness_dry_run_and_revert(tmp_path):
     assert f.read_text().count("palace-hook.sh") == 7
     harness.install(f, HOOK, revert=True)
     assert json.loads(f.read_text()) == {"model": "x", "hooks": {"Stop": [{"hooks": [{"type": "command", "command": "echo mine"}]}]}}
+
+
+def test_hook_keeps_events_when_the_daily_limit_is_hit(P, door, tmp_path):
+    from palace.core.scope import DailyCaps
+    P.gate.issue(Passport(agent="observer", backing=Backing.CLOUD, channel=SocketPeer(uid=os.getuid()), rooms=frozenset({"*"}),
+                          read=Clearance(level="none"), caps=DailyCaps(captures=1)))
+    spool = tmp_path / "spool.jsonl"
+    for n in ("one", "two"):
+        r, _ = run_hook("UserPromptSubmit", {"session_id": "cap", "cwd": "/work/proj", "hook_event_name": "UserPromptSubmit", "prompt": n}, door, spool)
+        assert r.returncode == 0
+    assert [json.loads(x)["prompt"] for x in spool.read_text().splitlines()] == ["two"]
+
+
+def test_capture_is_not_held_to_the_memory_write_limit():
+    from palace.core.scope import DailyCaps
+    old = DailyCaps.model_validate({"writes": 2000, "reads": 20000})  # as stored by earlier versions
+    assert old.captures == 200_000

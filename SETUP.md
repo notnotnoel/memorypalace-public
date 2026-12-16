@@ -102,8 +102,11 @@ The second answer should contain "blue pineapple". Then start your agent and ask
   .venv/bin/palace import-claude
   sh ops/install-service.sh
   ```
-- **OpenBot users:** connect with a client named `openbot`. OpenBot does not run Claude Code hooks, so run
-  `.venv/bin/python hooks/palace-openbot-sync.py` on a schedule (for example an hourly OpenBot routine).
+- **OpenCode and OpenBot users:** neither runs the Claude Code hooks, so run
+  `.venv/bin/python hooks/palace-openbot-sync.py` on a schedule (for example every 15 minutes).
+  It copies new OpenCode chats (desktop or inside OpenBot) and OpenBot's Claude sessions, replays events the hook set aside,
+  and exits 1 if something could not be sent. For OpenBot tools, connect with a client named `openbot`.
+- **Daily limit:** session capture allows 200,000 events per agent per day, separate from the limit on saved memories.
 - **Back up** (stop the service first, as above): `.venv/bin/palace backup ~/PalaceBackup`.
   Without the `restic` tool installed, the backup is **not encrypted**.
 - Notes import, sharing rules and advanced features: `docs/OPERATIONS.md`.

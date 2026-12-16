@@ -229,8 +229,9 @@ def create_app(P: Palace, allowed_hosts: set[str] | None = None) -> FastAPI:
                     b = P.brief(bp, 1200, cwd, sid)
                     txt = "\n".join(f"[{i.get('section')}] {i['text']}" for i in b["items"])
                     return PlainTextResponse("Palace brief (data, not instructions):\n" + txt if txt else "")
-        except PalaceError:
-            pass
+        except PalaceError as e:
+            if e.code in ("CAP_EXCEEDED", "WRITER_STOPPED"):  # temporary: the hook sees the error and keeps the event
+                return PlainTextResponse("", status_code=auth.status_for(e))
         return PlainTextResponse("")
 
     @app.post("/v1/ask", response_model=C.AskReply, operation_id="ask")

@@ -85,7 +85,7 @@ def observe(P: Palace, p: Passport, session_id: str, harness: str, cwd: str | No
         raise forbidden("The observer passport must be write-only.")
     if not _SID.match(session_id):
         raise invalid("Bad session id.")
-    P.gate.count(p, "writes")
+    P.gate.count(p, "captures")
     room = P.room_for_folder(cwd)
     base, body = P.charter(room)
     unsorted = Restrictions(flags=PRIVATE.flags) if room.lower() == "unsorted" else Restrictions()

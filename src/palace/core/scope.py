@@ -84,6 +84,7 @@ class Clearance(BaseModel, frozen=True):
 class DailyCaps(BaseModel, frozen=True):
     writes: int = 2000
     reads: int = 20000
+    captures: int = 200_000  # session capture posts once per tool call, far more often than an agent saves a memory
 
 
 class Passport(BaseModel, frozen=True):

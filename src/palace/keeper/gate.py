@@ -110,7 +110,7 @@ class Gate:
     # ---- caps + audit (ids only; INV-15)
     def count(self, p: Passport, kind: str) -> None:
         day = time.strftime("%Y-%m-%d", time.gmtime(self.clock()))
-        cap = p.caps.writes if kind == "writes" else p.caps.reads
+        cap = getattr(p.caps, kind)
         with self._lock:
             self.ops.execute("INSERT INTO caps VALUES(?,?,?,1) ON CONFLICT(agent,day,kind) DO UPDATE SET n=n+1",
                              (p.agent, day, kind))

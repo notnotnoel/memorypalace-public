@@ -82,4 +82,4 @@ def gemini(path: Path) -> tuple[str | None, str | None, list[dict[str, Any]]]:
 PARSERS = {"codex": codex, "gemini": gemini}
 LOCATIONS = {"codex": "~/.codex/sessions/**/rollout-*.jsonl", "gemini": "~/.gemini/tmp/*/chats/session-*.json"}
 NO_FILES = {"cursor": "Cursor keeps chats in a private database; use the palace_checkpoint tool (add it to your Cursor rules).",
-            "opencode": "OpenCode: add the Palace MCP server and call palace_checkpoint at the end of a task, or run `palace observe --harness opencode --path <session json>`."}
+            "opencode": "OpenCode: run hooks/palace-openbot-sync.py on a schedule; it reads OpenCode's own chat database."}
