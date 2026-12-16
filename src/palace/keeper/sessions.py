@@ -12,8 +12,8 @@ from pydantic import BaseModel
 from palace.core.errors import PalaceError, forbidden, invalid, not_found
 from palace.core.ids import derived_ulid, sha256
 from palace.core.scope import PRIVATE, Passport, Restrictions, effective_scope
+from palace.keeper import budget, scrub
 from palace.keeper import recall as R
-from palace.keeper import scrub
 from palace.store.vault import Vault
 from palace.store.writer import Op, Writer
 
@@ -301,7 +301,7 @@ def expire_handoffs(P: Palace) -> int:
 
 
 def sessions_search(P: Palace, p: Passport, query: str = "", session_id: str | None = None, level: str = "cards",
-                    limit: int = 10) -> dict[str, Any]:
+                    limit: int = 10, budget_tokens: int = 1500) -> dict[str, Any]:
     """cards -> observations -> raw (raw only if the caller can read the session's scope)."""
     P.gate.count(p, "reads")
     pool, now = P.pools.for_passport(p), P.clock()
@@ -309,7 +309,9 @@ def sessions_search(P: Palace, p: Passport, query: str = "", session_id: str | N
         sm = read_meta(P, session_id or "")
         if not sm or not p.can_read(Restrictions(flags=frozenset(sm["scope"]["flags"]), rooms=frozenset(sm["scope"]["rooms"]))):
             raise not_found()
-        return {"events": [{k: v for k, v in e.items() if k != "resp"} for e in read_raw(P, session_id or "")[-200:]]}
+        events = [{k: v for k, v in e.items() if k != "resp"} for e in read_raw(P, session_id or "")[-200:]]
+        kept = budget.pack(events[::-1], budget_tokens, {})["items"] or events[-1:]  # newest first, so old ones drop
+        return {"events": kept[::-1], "truncated": len(kept) < len(events)}
     kind = "observation" if level == "observations" else "session_card"
     with pool.conn() as c:
         q, a = "SELECT id FROM items WHERE kind=?", [kind]
@@ -320,7 +322,9 @@ def sessions_search(P: Palace, p: Passport, query: str = "", session_id: str | N
             q += " AND text LIKE ?"
             a.append(f"%{query}%")
         ids = [r[0] for r in c.execute(q + " AND status IN ('active','superseded') ORDER BY (status='active') DESC, recorded DESC LIMIT ?", [*a, limit * 3])]
-    return {"items": R.load_for(p, pool, ids, now, include_hidden_status=bool(session_id))[:limit]}
+    items = R.load_for(p, pool, ids, now, include_hidden_status=bool(session_id))[:limit]
+    kept = budget.pack(items, budget_tokens, {})["items"] or items[:1]  # always at least the newest
+    return {"items": kept, "truncated": len(kept) < len(items)}
 
 
 def checkpoint(P: Palace, p: Passport, session: str, summary: str, harness: str = "self-report", cwd: str | None = None) -> dict[str, Any]:

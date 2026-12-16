@@ -182,3 +182,12 @@ def test_forget_one_session_removes_spool(P, cloud, obs):
     P.clock.advance(601)
     P.tick()
     assert not P.vault.p("sessions/raw/s11.jsonl.zst").exists()
+
+
+def test_past_session_lookup_stays_within_its_budget(P, obs, local):
+    for n in range(5):
+        sessions.observe(P, obs, f"big{n}", "claude-code", "/work/x", [hook("UserPromptSubmit", prompt="word " * 300), hook("SessionEnd")])
+    small = sessions.sessions_search(P, local, budget_tokens=200)
+    large = sessions.sessions_search(P, local, budget_tokens=100_000)
+    assert len(small["items"]) == 1 and small["truncated"]  # never empty, even when one card is over budget
+    assert len(large["items"]) == 5 and not large["truncated"]

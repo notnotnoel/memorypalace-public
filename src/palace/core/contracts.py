@@ -93,6 +93,7 @@ class Event(_M):
 class SessionsReply(_M):
     items: list[Item] = []
     events: list[Event] = []
+    truncated: bool = False  # ask again with a larger budget_tokens for the rest
 
 
 class ErrorBody(_M):

@@ -82,6 +82,7 @@ class SessionsIn(BaseModel):
     query: str = ""
     session_id: str | None = None
     level: str = "cards"
+    budget_tokens: int = 1500
 
 
 class CheckpointIn(BaseModel):
@@ -203,7 +204,7 @@ def create_app(P: Palace, allowed_hosts: set[str] | None = None) -> FastAPI:
 
     @app.post("/v1/sessions", response_model=C.SessionsReply, operation_id="sessions")
     def sessions_(b: SessionsIn, p: Passport = Depends(me)):
-        return sessions.sessions_search(P, p, b.query, b.session_id, b.level)
+        return sessions.sessions_search(P, p, b.query, b.session_id, b.level, budget_tokens=b.budget_tokens)
 
     @app.post("/v1/checkpoint", response_model=C.ObserveAck, operation_id="checkpoint")
     def checkpoint(b: CheckpointIn, p: Passport = Depends(me)):
@@ -290,7 +291,7 @@ def create_app(P: Palace, allowed_hosts: set[str] | None = None) -> FastAPI:
             query=query, budget_tokens=budget_tokens, session_id=session_id, types=types, room=room, cursor=cursor)
         return C.ItemsReply.model_validate(r)
 
-    @mcp.tool(name="palace_retain", annotations=wr, description="Save something. Scope can only be made stricter than the room default.")
+    @mcp.tool(name="palace_retain", annotations=wr, description="Save a decision, preference or lasting fact. Skip progress notes where sessions are captured automatically. Scope can only be made stricter than the room default.")
     async def palace_retain(text: str, room: str | None = None, scope: str | None = None, type: str = "event",
                             idempotency_key: str | None = None, session_id: str | None = None) -> C.RetainAck:
         r = await tool(lambda p, **k: P.retain(p, k["text"], k["room"], scope_from(k["room"], k["scope"]), k["type"], k["idem"], k["sid"]), False)(
@@ -309,9 +310,9 @@ def create_app(P: Palace, allowed_hosts: set[str] | None = None) -> FastAPI:
     async def palace_outcome(ids: list[str], result: str, session_id: str | None = None) -> C.OutcomeAck:
         return C.OutcomeAck.model_validate(await tool(lambda p, **k: P.outcome(p, k["ids"], k["result"], k["sid"]), False)(ids=ids, result=result, sid=session_id))
 
-    @mcp.tool(name="palace_sessions", annotations=ro, description="Search past sessions: level cards, observations or raw.")
-    async def palace_sessions(query: str = "", session_id: str | None = None, level: str = "cards") -> C.SessionsReply:
-        return C.SessionsReply.model_validate(await tool(lambda p, **k: sessions.sessions_search(P, p, k["q"], k["sid"], k["level"]), True)(q=query, sid=session_id, level=level))
+    @mcp.tool(name="palace_sessions", annotations=ro, description="Search past sessions: level cards, observations or raw, within a token budget.")
+    async def palace_sessions(query: str = "", session_id: str | None = None, level: str = "cards", budget_tokens: int = 1500) -> C.SessionsReply:
+        return C.SessionsReply.model_validate(await tool(lambda p, **k: sessions.sessions_search(P, p, k["q"], k["sid"], k["level"], budget_tokens=k["b"]), True)(q=query, sid=session_id, level=level, b=budget_tokens))
 
     @mcp.tool(name="palace_handoff", annotations=wr, description="Leave a hand-off for another agent (or 'any').")
     async def palace_handoff(room: str, goal: str, session_id: str, to: str = "any", done: list[str] | None = None, remaining: list[str] | None = None,
