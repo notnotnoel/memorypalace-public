@@ -7,16 +7,20 @@ then `sh ops/install-service.sh`). Commands marked `--code` need a 6-digit code 
 The advanced features below are covered by automated tests but have had little real-world use.
 
 - **Needs you (review queue):** dashboard `/review`. The daemon proposes, you decide.
-- **Access to private records:** agents may ask for one private topic (`palace_request_access`). You approve on `/access`
-  with your code: one agent, one topic, 24 hours; family, health and money for one use. Each use is recorded.
+- **Access to private records:** agents may ask for one private topic (`palace_request_access`). The agent
+  gives you a link (`/approve/ID`); type your 6-digit code there: one agent, one topic, 24 hours; family, health and money for
+  one use. `/access` shows all requests, and each use is recorded. Do not type the code in a chat: the agent could use it.
+  Ten wrong codes stop all codes for 5 minutes.
   Words that must never be shared go in `~/.palace/config.toml`: `[never_share]` with `terms = ["MyEmployer"]`.
   Known limit: a program that runs as your macOS user can still read the files in `~/.palace`.
 - **Quality:** dashboard `/quality`. Each night the daemon puts useless records on a shelf (hidden, not deleted), tests the
   search and writes a report to `~/.palace/reports`; a summary comes each Sunday. After 30 days on the shelf a record is
   deleted for good. `[shelf]` with `keep_days = 0` in `config.toml` stops that.
 - **Repair older records:** `palace repair --dry-run`, `palace repair`, `palace repair --undo RUN`. `palace clear-shelf --dry-run`
-  shows what the clean-up would delete. `palace lock ID` makes a record private.
+  shows what the clean-up would delete. `palace lock ID` makes a record private (for a session card, the whole session).
 - **Choose the local model:** set `PALACE_MODEL` in `~/.palace/secrets/model.env`. If it is not set, the first model of the server is used.
+  Any server with the OpenAI API works (`PALACE_OMLX_URL`, for example oMLX or BaseRT). On a Mac mini with 24 GB, Qwen3.5-9B at 4 bits gave
+  the best session summaries for its size; larger models were slower and not better.
 - **Import notes (Obsidian or a Markdown folder):** write a scope map, for example
   ```toml
   [[rule]]

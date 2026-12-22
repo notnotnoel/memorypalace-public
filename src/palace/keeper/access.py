@@ -120,10 +120,12 @@ def request(P: Palace, p: Passport, topic: str, reason: str) -> dict[str, Any]:
         raise invalid("Give the topic and the reason.", "use a topic from `locked` in a palace_recall reply")
     if topic in _live(P, p.agent) and _live(P, p.agent)[topic][0] not in _spent(P):
         return {"status": "approved", "topic": topic, "message": "Already open for you. Search again."}
-    if not P.gate.rows("SELECT 1 FROM access WHERE agent=? AND topic=? AND status='waiting' AND ts>?", p.agent, topic, P.clock() - TTL):
-        P.gate.rows("INSERT INTO access(id,ts,agent,topic,reason,status,once) VALUES(?,?,?,?,?,'waiting',?)", ulid(), P.clock(), p.agent, topic, reason, int(topic in ASK_EACH_TIME))
+    old = P.gate.rows("SELECT id FROM access WHERE agent=? AND topic=? AND status='waiting' AND ts>?", p.agent, topic, P.clock() - TTL)
+    id_ = old[0][0] if old else ulid()
+    if not old:
+        P.gate.rows("INSERT INTO access(id,ts,agent,topic,reason,status,once) VALUES(?,?,?,?,?,'waiting',?)", id_, P.clock(), p.agent, topic, reason, int(topic in ASK_EACH_TIME))
     P.gate.audit(p.agent, "access_request", [])
-    return {"status": "waiting", "topic": topic, "message": "The owner must approve this at http://127.0.0.1:7710/access (24 hours at most). Tell them, and continue without it."}
+    return {"status": "waiting", "topic": topic, "message": f"Only the owner can approve this: they type their 6-digit code at http://127.0.0.1:7710/approve/{id_} (24 hours at most). Give them this link and continue without it. Never ask for the code yourself."}
 
 
 def decide(P: Palace, step: str | None, id_: str, approve: bool) -> dict[str, Any]:
@@ -140,6 +142,11 @@ def stop(P: Palace, step: str | None, id_: str) -> dict[str, Any]:
     P.gate.rows("UPDATE access SET status='stopped', until=0 WHERE id=?", id_)
     P.gate.audit("owner", "access_stop", [])
     return {"stopped": id_}
+
+
+def waiting(P: Palace, id_: str) -> dict[str, Any] | None:
+    r = P.gate.rows("SELECT id,agent,topic,reason,once FROM access WHERE id=? AND status='waiting' AND ts>?", id_, P.clock() - TTL)
+    return dict(zip(("id", "agent", "topic", "reason", "once"), r[0], strict=True)) if r else None
 
 
 def view(P: Palace) -> dict[str, Any]:

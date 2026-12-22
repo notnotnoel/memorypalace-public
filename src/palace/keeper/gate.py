@@ -17,6 +17,7 @@ from pyotp.totp import TOTP
 from palace.core.errors import PalaceError, forbidden
 from palace.core.scope import HttpToken, Passport, SocketPeer
 
+WRONG_MAX, WRONG_WAIT = 10, 300  # wrong codes before a wait, and the wait in seconds
 STEPUP_TTL = 15 * 60
 OPS_SCHEMA = """
 CREATE TABLE IF NOT EXISTS access(id TEXT PRIMARY KEY, ts REAL, agent TEXT, topic TEXT, reason TEXT, status TEXT, until REAL, once INT, ids TEXT DEFAULT '');
@@ -37,6 +38,7 @@ class Gate:
         self._pf = self.sec / "passports.json"
         self._lock = threading.Lock()
         self._steps: dict[str, float] = {}
+        self._wrong: list[float] = []
         self.ops = sqlite3.connect(self.home / "ops.db", check_same_thread=False, isolation_level=None)
         self.ops.executescript("CREATE TABLE IF NOT EXISTS audit(ts REAL, agent TEXT, op TEXT, ids TEXT);"
                                "CREATE TABLE IF NOT EXISTS caps(agent TEXT, day TEXT, kind TEXT, n INT, PRIMARY KEY(agent,day,kind));" + OPS_SCHEMA)
@@ -102,7 +104,12 @@ class Gate:
         return f.read_text()
 
     def stepup(self, code: str) -> str:
+        now = self.clock()
+        self._wrong = [t for t in self._wrong if t > now - WRONG_WAIT]
+        if len(self._wrong) >= WRONG_MAX:  # a program on this Mac must not be able to try all codes
+            raise PalaceError("CAP_EXCEEDED", "Too many wrong codes.", "wait 5 minutes")
         if not TOTP(self.totp_secret()).verify(code, valid_window=1):
+            self._wrong.append(now)
             raise forbidden("Step-up code was not accepted.")
         sid = secrets.token_urlsafe(24)
         self._steps[sid] = self.clock() + STEPUP_TTL

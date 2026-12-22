@@ -354,3 +354,37 @@ def test_lock_closes_a_record_and_what_was_made_from_it(P, cloud):
     P.writer.submit(Op(lambda w: ([], {}, w.full.execute("UPDATE items SET sources=? WHERE id=?", (json.dumps([i]), j)) and {}))).result()
     assert len(P.recall(cloud, "osprey")["items"]) == 2
     assert quality.lock(P, [i]) == 2 and P.recall(cloud, "osprey")["items"] == []
+
+
+def test_owner_approves_with_the_code_on_the_request_page(P, cloud, clock):
+    from fastapi.testclient import TestClient
+
+    from palace.server.app import create_app
+    note(P, "Career/Plan.md", "The career plan targets the platform lead role.", room="Notes/Career", scope=PRIVATE)
+    link = access.request(P, cloud, "Career", "<b>why</b>")["message"].split("7710")[1].split(" ")[0]
+    code = pyotp.TOTP(P.gate.totp_secret()).now()
+    with TestClient(create_app(P), base_url="http://127.0.0.1:7710") as web:
+        assert web.get("/icon.png").content[:4] == b"\x89PNG" and web.get("/logo.svg").status_code == 200
+        assert "Career" in web.get(link).text and "<b>why</b>" not in web.get(link).text and web.get("/approve/x").status_code == 404
+        wrong = "000000" if code != "000000" else "111111"
+        assert web.post(link, data={"code": wrong, "do": "approve"}).status_code == 403 and access.view(P)["open"] == []
+        r = web.post(link, data={"code": code, "do": "approve"})
+        assert r.status_code == 200 and "palace_session" not in r.headers.get("set-cookie", "")
+        assert access.view(P)["open"][0]["topic"] == "Career" and P.recall(cloud, "career plan platform role")["items"]
+        assert web.get("/access", follow_redirects=False).status_code == 303               # the code opened one request, not the dashboard
+        for _ in range(10):
+            web.post("/login", data={"code": wrong})
+        with pytest.raises(PalaceError, match="Too many"):
+            P.gate.stepup(code)
+        clock.t += 301
+        P.gate.stepup(code)
+
+
+def test_lock_of_a_session_card_keeps_its_next_card_private(P, cloud):
+    (P.home / "config.toml").write_text('[folders]\n"/work/proj" = "Builds/Proj"\n')
+    ev = [{"hook_event_name": "UserPromptSubmit", "prompt": "fix the osprey rent plan", "t": P.clock()}, {"hook_event_name": "Stop", "t": P.clock()}]
+    sessions.observe(P, obs(), "s1", "h", "/work/proj", ev)
+    card = quality._rows(P, "SELECT id, flags FROM items WHERE kind='session_card' AND status='active'")[0]
+    assert not card["flags"] and quality.lock(P, [card["id"]]) >= 1
+    sessions.observe(P, obs(), "s1", "h", "/work/proj", [{"hook_event_name": "UserPromptSubmit", "prompt": "and more osprey", "t": P.clock() + 1}, {"hook_event_name": "Stop", "t": P.clock() + 2}])
+    assert all(r["flags"] for r in quality._rows(P, "SELECT flags FROM items WHERE session='s1'")) and P.recall(cloud, "osprey rent")["items"] == []

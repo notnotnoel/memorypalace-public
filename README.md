@@ -8,6 +8,28 @@ One memory for all your agents. Python 3.13 daemon + CLI, running only on your c
 
 **Install:** follow [SETUP.md](SETUP.md).
 
+## What the latest upgrade changed
+
+**Problem:** the store kept almost everything, but agents got little of it back. Search missed long and old notes, half of the records
+were blank or repeated, and start briefs were empty.
+
+**Upgrades:** rank by relevance and not by age, notes split into parts, past sessions in search, a check before each save, a clean-up you
+can undo, approval of private topics with a 6-digit code, and a nightly test.
+
+**Uplift**, measured on one real store:
+
+| Test | Before | After |
+|---|---|---|
+| Correct note in the first 3 results (headings not used for tuning) | 19% | **87%** |
+| Hand-written questions answered, agent with access to all open rooms | 6 of 15 | **12 of 15** |
+| Start briefs with content | 1 of 6 | **6 of 6** |
+| Blank, repeated or test records | 53% | **0.6%** |
+
+All tests, the method and the limits: [docs/RESULTS.md](docs/RESULTS.md).
+
+## More
+
+- `docs/RESULTS.md`: the problem, the upgrades and the measured uplift
 - `docs/OPERATIONS.md`: day-to-day and advanced features
 - `docs/restore.md`: restoring a backup
 - `contracts/vault/SPEC.md`: the on-disk format

@@ -128,7 +128,7 @@ def queue_summaries(P: Palace) -> int:
 
 
 def lock(P: Palace, ids: list[str]) -> int:
-    """Make records private, with everything made from them. Only the owner can open them again (Declassify)."""
+    """Make records private, with everything made from them; for a session card, the whole session. Only the owner can open them again (Declassify)."""
     add = {"flags": sorted(PRIVATE.flags), "rooms": []}
 
     def build(w: Writer):
@@ -138,6 +138,12 @@ def lock(P: Palace, ids: list[str]) -> int:
             if i in seen or w.full.execute("SELECT 1 FROM items WHERE id=?", (i,)).fetchone() is None:
                 continue
             seen.add(i)
+            me = w.full.execute("SELECT kind, session FROM items WHERE id=?", (i,)).fetchone()
+            if me["kind"] == "session_card" and me["session"]:  # older cards say the same, and the next card takes its scope from the session
+                todo += [r["id"] for r in w.full.execute("SELECT id FROM items WHERE session=?", (me["session"],))]
+                if (m := sessions.read_meta(P, me["session"])):
+                    m["scope"]["flags"] = sorted({*m["scope"]["flags"], *PRIVATE.flags})
+                    w.vault.write_atomic(f"sessions/raw/{me['session']}.meta.json", json.dumps(m).encode())
             todo += [r["id"] for r in w.full.execute("SELECT id, sources FROM items WHERE sources LIKE ?", (f"%{i}%",)) if i in json.loads(r["sources"])]
         return [w.new_event("scope_added", target=i, add=add, author="owner", scope=add) for i in sorted(seen)], {}, {"locked": len(seen)}
     n = P.writer.submit(Op(build)).result(timeout=30)["locked"]

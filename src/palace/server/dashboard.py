@@ -249,9 +249,33 @@ def build(P: Palace) -> APIRouter:
             return go("/access", err=e.message)
         return go("/access", msg={"approve": "Open for 24 hours at most.", "stop": "Access stopped."}.get(act, "Refused."))
 
+    @r.get("/approve/{id_}", response_class=HTMLResponse)
+    def approve_page(req: Request, id_: str):
+        """The link an agent gives the owner. No sign-in: the code typed here is the approval, for this one request."""
+        a = access.waiting(P, id_)
+        return page(req, "approve.html", 200 if a else 404, a=a)
+
+    @r.post("/approve/{id_}")
+    async def approve_do(req: Request, id_: str):
+        f = await form(req)
+        yes = f.get("do") == "approve"
+        a = access.waiting(P, id_)
+        if a is None:
+            return page(req, "approve.html", 404, a=None)
+        try:
+            access.decide(P, P.gate.stepup(f.get("code", "").replace(" ", "")), id_, yes)
+        except PalaceError as e:
+            return page(req, "approve.html", 403, a=a, err=f"{e.message} Try again." if e.code != "CAP_EXCEEDED" else "Too many wrong codes. Wait 5 minutes.")
+        return page(req, "approve.html", a=None, msg=f"{a['agent']} can read {a['topic']} {'one time' if a['once'] else 'for 24 hours'}." if yes else "Refused.")
+
     @r.get("/logo.svg")
     def logo():
         return Response((Path(__file__).parent / "templates" / "logo.svg").read_text(), media_type="image/svg+xml", headers={"Cache-Control": "max-age=86400"})
+
+    @r.get("/icon.png")
+    def icon():
+        """The logo for the Dock and the Home Screen, which do not take SVG."""
+        return Response((Path(__file__).parent / "templates" / "icon.png").read_bytes(), media_type="image/png", headers={"Cache-Control": "max-age=86400"})
 
     @r.get("/quality", response_class=HTMLResponse)
     def quality_page(req: Request):
