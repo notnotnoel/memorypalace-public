@@ -465,6 +465,9 @@ def distill_model(P: Palace, sid: str) -> bool:
     if P.writer.submit(Op(build, lane="background")).result(timeout=30).get("gone"):
         return False
     distill(P, sid)
+    if meta["room"].lower() != "unsorted":  # an agent that starts next must see this result, not last night's page
+        from palace.keeper import nightly
+        nightly.page(P, meta["room"])
     return True
 
 

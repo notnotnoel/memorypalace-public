@@ -6,6 +6,8 @@ One memory for all your agents. Python 3.13 daemon + CLI, running only on your c
 
 ![Several agents save notes into one memory on your Mac; another agent recalls one](docs/art/flow.svg)
 
+![What MemoryPalace can do: five types of memory with their own half-life, natural decay, and nine more features such as a start brief, hand-offs, private topics and automatic clean-up.](docs/art/features.svg)
+
 **Install:** follow [SETUP.md](SETUP.md).
 
 ## What the latest upgrade changed

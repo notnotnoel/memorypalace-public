@@ -20,7 +20,7 @@ from palace.store.pools import ReadPool
 TYPE_BOOST = {"belief": 1.2, "playbook": 1.15, "fact": 1.1, "experience": 1.05, "session_card": 0.9, "page": 0.9}
 NON_RECALL = ("observation", "handoff", "bus_message", "bus_task", "you_model", "report", "sealed")
 EXTERNAL = 0.7  # text from web pages and emails ranks below what you, a tool or an agent said
-PARAMS = {"rrf_k": 20.0, "terms": 1.0, "copy": 0.8}  # rank rules, set on 277 questions from the stored notes and sessions; the nightly test may change one (keeper/nightly.py)
+PARAMS = {"rrf_k": 20.0, "terms": 4.0, "copy": 0.8}  # rank rules, set on 277 questions from the stored notes and sessions; the nightly test may change one (keeper/nightly.py)
 SHELF_NEVER = ("blank", "repeat", "test")  # shelf reasons that a search never falls back to
 STOP = frozenset("a about all an and any are as at be been but by can did do does for from had has have how i if in into is it its latest me my no not of on or our "
                  "so that the their them then there these they this to up us was we were what when where which who why will with would you your".split())

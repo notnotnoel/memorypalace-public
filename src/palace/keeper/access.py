@@ -73,8 +73,9 @@ def opener(P: Palace, p: Passport) -> Callable[[sqlite3.Connection, sqlite3.Row]
     return ok
 
 
-def look(P: Palace, p: Passport, query: str, qvec: list[float] | None, types: list[str] | None, room: str | None, limit: int, budget: int) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
-    """Private records that match: those the owner opened for this agent, and per closed topic only a count."""
+def look(P: Palace, p: Passport, query: str, qvec: list[float] | None, types: list[str] | None, room: str | None, limit: int, budget: int, best: float = 0.0) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    """Private records that match: those the owner opened for this agent, and per closed topic only a count.
+    A closed topic is named only when it matches better than the best open record (`best`): else the agent does not need it."""
     if p.tier == "full" or p.read.level == "none":
         return [], []
     pool, now, hits = P.pools.full(), P.clock(), {}
@@ -83,11 +84,12 @@ def look(P: Palace, p: Passport, query: str, qvec: list[float] | None, types: li
     with pool.conn() as c:
         for i in ids:
             row = c.execute("SELECT * FROM items WHERE id=?", (i,)).fetchone()
-            if R.coverage(query, f"{row['title']} {row['text']}") < 0.6 or not ("*" in p.rooms or R.restr(row).rooms <= p.rooms):
+            match = R.coverage(query, f"{row['title']} {row['text']}")
+            if match < 0.6 or not ("*" in p.rooms or R.restr(row).rooms <= p.rooms):
                 continue
             if ok(c, row):
                 opened.append(i)
-            else:
+            elif match > best:
                 ts = topics_of(P, c, row)
                 for t in ts or ():
                     closed[t] = closed.get(t, 0) + 1

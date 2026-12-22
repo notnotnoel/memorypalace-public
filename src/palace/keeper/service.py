@@ -214,7 +214,7 @@ class Palace:
         for r in recs:
             if r["id"] in older:
                 r["older"] = [i for i in older[r["id"]] if self._readable(p, pool, i)][:5] or None
-        opened, locked = access.look(self, p, query, qvec, types, room, limit, 10)
+        opened, locked = access.look(self, p, query, qvec, types, room, limit, 10, max((r["match"] for r in recs), default=0.0))
         opened = [r for r in opened if r["id"] not in shown and r["id"] not in self.seen.get(key, ())]
         recs = sorted([*recs, *opened], key=lambda r: -r["match"]) if opened else recs
         state, note = _state(query, recs[:20], locked)
@@ -222,7 +222,7 @@ class Palace:
             sid = R.candidates(pool, p, query, qvec, types, room, now, limit=3, hits=hits, shelf=True)
             recs = [r for r in R.load_for(p, pool, sid, now, hits=hits, limit=limit, query=query, include_hidden_status=True) if r["match"] >= 0.6] + recs
         recs = recs[offset:]
-        frame = {"query": query, "degraded": qvec is None, "state": state, "note": note, "locked": locked or None}
+        frame = {"query": query, "degraded": qvec is None and self.router.embeds, "state": state, "note": note, "locked": locked or None}
         reply = pack(recs, budget_tokens, frame)
         got = [i["id"] for i in reply["items"]]
         if opened:

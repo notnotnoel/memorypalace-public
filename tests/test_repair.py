@@ -388,3 +388,24 @@ def test_lock_of_a_session_card_keeps_its_next_card_private(P, cloud):
     assert not card["flags"] and quality.lock(P, [card["id"]]) >= 1
     sessions.observe(P, obs(), "s1", "h", "/work/proj", [{"hook_event_name": "UserPromptSubmit", "prompt": "and more osprey", "t": P.clock() + 1}, {"hook_event_name": "Stop", "t": P.clock() + 2}])
     assert all(r["flags"] for r in quality._rows(P, "SELECT flags FROM items WHERE session='s1'")) and P.recall(cloud, "osprey rent")["items"] == []
+
+
+def test_word_search_is_normal_and_a_worse_private_match_is_not_named(tmp_path, clock, cloud):
+    f = Fake()
+    f.embed_model, f.embed = None, lambda texts: None
+    P = Palace(tmp_path / "h", provider=f, clock=clock)
+    a = P.retain(cloud, "The heron pump uses the backup model Alpha.", room="R")["event_id"]
+    note(P, "p.md", "The heron pump and its backup.", room="Notes/Career", scope=PRIVATE)
+    r = P.recall(cloud, "heron pump backup model")
+    assert ids(r) == [a] and r["degraded"] is False and r["locked"] is None
+    P.close()
+
+
+def test_a_new_summary_is_on_the_project_page_at_once(P, cloud, clock, monkeypatch):
+    (P.home / "config.toml").write_text('[folders]\n"/w" = "R"\n')
+    P.retain(cloud, "The parser uses a table.", room="R", rtype="fact")
+    sessions.observe(P, obs(), "s1", "h", "/w", [{"hook_event_name": "UserPromptSubmit", "prompt": "Fix the parser", "t": clock() - 9},
+                                                {"hook_event_name": "Stop", "last_assistant_message": "The parser works", "t": clock()}])
+    monkeypatch.setattr(P.router, "structured", lambda *a, **k: sessions.SessionSummary(goal="Fix the parser", outcome="The parser works"))
+    assert sessions.distill_model(P, "s1")
+    assert "The parser works" in quality._rows(P, "SELECT text FROM items WHERE kind='page' AND status='active' AND room='R'")[0]["text"]

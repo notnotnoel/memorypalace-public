@@ -42,6 +42,7 @@ class Omlx:
                  embed_timeout: float = 0.3):
         if urlparse(base_url).hostname not in LOOPBACK:
             raise PalaceError("BAD_CONFIG", "Model URLs must be loopback in R1.", "use 127.0.0.1")
+        self.name = model or self.name  # answers name the model that wrote them
         self.base, self.model, self.embed_model = base_url.rstrip("/"), model, embed_model
         self.h = {"Authorization": f"Bearer {api_key}"} if api_key else {}
         self.timeout, self.embed_timeout = timeout, embed_timeout
@@ -91,6 +92,11 @@ class Router:
     @property
     def rules_only(self) -> bool:
         return isinstance(self.p, RulesOnly)
+
+    @property
+    def embeds(self) -> bool:
+        """False when no embedding model is set up: word search is then the normal way, not a fault."""
+        return bool(getattr(self.p, "embed_model", True))
 
     def structured(self, system: str, user: str, schema: type[BaseModel], max_tokens: int = 800) -> BaseModel | None:
         sys_ = (f"{system}\nReply with one JSON object only. Fill in this form and keep these exact top-level keys:\n{json.dumps(form(schema))}\n"

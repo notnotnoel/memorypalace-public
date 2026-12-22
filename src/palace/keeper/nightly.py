@@ -25,7 +25,7 @@ QUESTIONS = "keeper/questions.jsonl"
 PARAMS_FILE = "keeper/rank.json"
 WANT = 50
 KEEP_SEARCHES = 30 * 86400
-TRIALS = [{"terms": 0.5}, {"terms": 2.0}, {"copy": 0.6}, {"rrf_k": 10.0}, {"rrf_k": 40.0}, {"copy": 0.9}, {"rrf_k": 60.0}]
+TRIALS = [{"terms": 2.0}, {"terms": 8.0}, {"copy": 0.6}, {"rrf_k": 10.0}, {"rrf_k": 40.0}, {"copy": 0.9}, {"rrf_k": 60.0}]
 BASE = dict(R.PARAMS)
 
 

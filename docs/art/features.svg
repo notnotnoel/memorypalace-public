@@ -1,0 +1,121 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 1330" width="1200" height="1330" role="img" aria-labelledby="t d" font-family="-apple-system,BlinkMacSystemFont,'SF Pro Display','SF Pro Text','Inter','Helvetica Neue',sans-serif">
+<title id="t">What MemoryPalace can do</title>
+<desc id="d">Five types of memory, each with its own half-life: event 7 days, experience 14, fact 30, belief 90, playbook 90. Natural decay: a memory that is not used fades; a memory that is used is strong again and fades more slowly; faded is not deleted. More features: saves sessions itself, brief at the start, hand-offs, learns in its sleep, newest version wins, hides wrong facts, private topics, shows its sources, cleans itself.</desc>
+<rect x="1" y="1" width="1198" height="1328" rx="28" fill="#F5F5F7" stroke="#000" stroke-opacity=".14" stroke-width="2"/>
+<svg x="290" y="22" width="92" height="92" viewBox="1088 48 424 424">
+<g stroke="#1D1D1F" stroke-width="7" stroke-linejoin="round" stroke-linecap="round" fill="#FFFFFF"><path d="M1136 196 L1300 108 L1464 196 Z"/><rect x="1140" y="196" width="320" height="34"/><rect x="1152" y="230" width="296" height="176"/><rect x="1132" y="406" width="336" height="24"/><rect x="1108" y="430" width="384" height="26"/><path d="M1300 108 V82" fill="none"/></g>
+<circle cx="1300" cy="72" r="13" fill="#0071E3"/>
+<circle cx="1300" cy="164" r="17" fill="none" stroke="#0071E3" stroke-width="7"/>
+<path d="M1174 402 V300 a32 32 0 0 1 64 0 V402 Z" fill="#FFFFFF" stroke="#1D1D1F" stroke-width="6" stroke-linejoin="round"/>
+<path d="M1184 399 V300 a22 22 0 0 1 44 0 V399 Z" fill="#0071E3" opacity=".85"/>
+<path d="M1268 402 V300 a32 32 0 0 1 64 0 V402 Z" fill="#FFFFFF" stroke="#1D1D1F" stroke-width="6" stroke-linejoin="round"/>
+<path d="M1278 399 V300 a22 22 0 0 1 44 0 V399 Z" fill="#0071E3" opacity=".85"/>
+<path d="M1362 402 V300 a32 32 0 0 1 64 0 V402 Z" fill="#FFFFFF" stroke="#1D1D1F" stroke-width="6" stroke-linejoin="round"/>
+<path d="M1372 399 V300 a22 22 0 0 1 44 0 V399 Z" fill="#0071E3" opacity=".85"/>
+</svg>
+<text x="396" y="82" font-size="40" font-weight="700" fill="#1D1D1F" text-anchor="start">What MemoryPalace can do</text>
+<text x="24" y="160" font-size="29" font-weight="700" fill="#1D1D1F" text-anchor="start">Five types of memory</text>
+<rect x="24" y="182" width="216" height="186" rx="22" fill="#FFFFFF" stroke="#D2D2D7" stroke-width="2"/>
+<circle cx="51" cy="218" r="8" fill="#0071E3"/>
+<text x="69" y="227" font-size="27" font-weight="600" fill="#1D1D1F" text-anchor="start">Event</text>
+<text x="44" y="266" font-size="20" font-weight="400" fill="#5F5F64" text-anchor="start">Something that</text>
+<text x="44" y="293" font-size="20" font-weight="400" fill="#5F5F64" text-anchor="start">happened</text>
+<rect x="44" y="316" width="176" height="7" rx="3.5" fill="#E8E8ED"/><rect x="44" y="316" width="14" height="7" rx="3.5" fill="#0071E3"/>
+<text x="44" y="350" font-size="19" font-weight="500" fill="#1D1D1F" text-anchor="start">Half-life 7 days</text>
+<rect x="258" y="182" width="216" height="186" rx="22" fill="#FFFFFF" stroke="#D2D2D7" stroke-width="2"/>
+<circle cx="285" cy="218" r="8" fill="#0E7C86"/>
+<text x="303" y="227" font-size="27" font-weight="600" fill="#1D1D1F" text-anchor="start">Experience</text>
+<text x="278" y="266" font-size="20" font-weight="400" fill="#5F5F64" text-anchor="start">A lesson from</text>
+<text x="278" y="293" font-size="20" font-weight="400" fill="#5F5F64" text-anchor="start">past work</text>
+<rect x="278" y="316" width="176" height="7" rx="3.5" fill="#E8E8ED"/><rect x="278" y="316" width="27" height="7" rx="3.5" fill="#0E7C86"/>
+<text x="278" y="350" font-size="19" font-weight="500" fill="#1D1D1F" text-anchor="start">Half-life 14 days</text>
+<rect x="492" y="182" width="216" height="186" rx="22" fill="#FFFFFF" stroke="#D2D2D7" stroke-width="2"/>
+<circle cx="519" cy="218" r="8" fill="#1E7E34"/>
+<text x="537" y="227" font-size="27" font-weight="600" fill="#1D1D1F" text-anchor="start">Fact</text>
+<text x="512" y="266" font-size="20" font-weight="400" fill="#5F5F64" text-anchor="start">Something true</text>
+<text x="512" y="293" font-size="20" font-weight="400" fill="#5F5F64" text-anchor="start">about you or a tool</text>
+<rect x="512" y="316" width="176" height="7" rx="3.5" fill="#E8E8ED"/><rect x="512" y="316" width="59" height="7" rx="3.5" fill="#1E7E34"/>
+<text x="512" y="350" font-size="19" font-weight="500" fill="#1D1D1F" text-anchor="start">Half-life 30 days</text>
+<rect x="726" y="182" width="216" height="186" rx="22" fill="#FFFFFF" stroke="#D2D2D7" stroke-width="2"/>
+<circle cx="753" cy="218" r="8" fill="#5E5CE6"/>
+<text x="771" y="227" font-size="27" font-weight="600" fill="#1D1D1F" text-anchor="start">Belief</text>
+<text x="746" y="266" font-size="20" font-weight="400" fill="#5F5F64" text-anchor="start">A conclusion that</text>
+<text x="746" y="293" font-size="20" font-weight="400" fill="#5F5F64" text-anchor="start">you approved</text>
+<rect x="746" y="316" width="176" height="7" rx="3.5" fill="#E8E8ED"/><rect x="746" y="316" width="176" height="7" rx="3.5" fill="#5E5CE6"/>
+<text x="746" y="350" font-size="19" font-weight="500" fill="#1D1D1F" text-anchor="start">Half-life 90 days</text>
+<rect x="960" y="182" width="216" height="186" rx="22" fill="#FFFFFF" stroke="#D2D2D7" stroke-width="2"/>
+<circle cx="987" cy="218" r="8" fill="#5E5CE6"/>
+<text x="1005" y="227" font-size="27" font-weight="600" fill="#1D1D1F" text-anchor="start">Playbook</text>
+<text x="980" y="266" font-size="20" font-weight="400" fill="#5F5F64" text-anchor="start">A way of working</text>
+<text x="980" y="293" font-size="20" font-weight="400" fill="#5F5F64" text-anchor="start">to use again</text>
+<rect x="980" y="316" width="176" height="7" rx="3.5" fill="#E8E8ED"/><rect x="980" y="316" width="176" height="7" rx="3.5" fill="#5E5CE6"/>
+<text x="980" y="350" font-size="19" font-weight="500" fill="#1D1D1F" text-anchor="start">Half-life 90 days</text>
+<text x="24" y="424" font-size="29" font-weight="700" fill="#1D1D1F" text-anchor="start">Natural decay</text>
+<rect x="24" y="446" width="1152" height="300" rx="22" fill="#FFFFFF" stroke="#D2D2D7" stroke-width="2"/>
+<text x="52" y="492" font-size="24" font-weight="600" fill="#1D1D1F" text-anchor="start">Not used: it fades</text>
+<text x="52" y="521" font-size="20" font-weight="400" fill="#5F5F64" text-anchor="start">Each memory gets weaker with time.</text>
+<text x="52" y="547" font-size="20" font-weight="400" fill="#5F5F64" text-anchor="start">Each type has its own speed.</text>
+<text x="52" y="588" font-size="24" font-weight="600" fill="#1D1D1F" text-anchor="start">Used: it gets strong again</text>
+<text x="52" y="617" font-size="20" font-weight="400" fill="#5F5F64" text-anchor="start">An agent opens it or it helps.</text>
+<text x="52" y="643" font-size="20" font-weight="400" fill="#5F5F64" text-anchor="start">Then it also fades more slowly.</text>
+<text x="52" y="684" font-size="24" font-weight="600" fill="#1D1D1F" text-anchor="start">Faded is not deleted</text>
+<text x="52" y="713" font-size="20" font-weight="400" fill="#5F5F64" text-anchor="start">Search can still find it.</text>
+<path d="M480 480 V680 H1140" fill="none" stroke="#D2D2D7" stroke-width="2.5" stroke-linecap="round"/>
+<path d="M642.0 590.0 L652.8 594.1 L663.6 597.9 L674.4 601.7 L685.2 605.2 L696.0 608.6 L706.8 611.8 L717.6 614.9 L728.4 617.8 L739.2 620.6 L750.0 623.3 L760.8 625.9 L771.6 628.3 L782.4 630.6 L793.2 632.9 L804.0 635.0 L814.8 637.0 L825.6 639.0 L836.4 640.8 L847.2 642.6 L858.0 644.3 L868.8 645.9 L879.6 647.4 L890.4 648.9 L901.2 650.3 L912.0 651.7 L922.8 652.9 L933.6 654.2 L944.4 655.3 L955.2 656.4 L966.0 657.5 L976.8 658.5 L987.6 659.5 L998.4 660.4 L1009.2 661.3 L1020.0 662.1 L1030.8 662.9 L1041.6 663.7 L1052.4 664.5 L1063.2 665.2 L1074.0 665.8 L1084.8 666.5 L1095.6 667.1 L1106.4 667.7 L1117.2 668.2 L1128.0 668.8" fill="none" stroke="#5F5F64" stroke-width="3.5" stroke-dasharray="1 10" stroke-linecap="round"/>
+<path d="M480.0 500.0 L490.8 508.1 L501.6 515.9 L512.4 523.3 L523.2 530.4 L534.0 537.1 L544.8 543.6 L555.6 549.7 L566.4 555.6 L577.2 561.2 L588.0 566.6 L598.8 571.7 L609.6 576.6 L620.4 581.3 L631.2 585.7 L642.0 590.0 L642.0 500.0 L652.8 505.5 L663.6 510.8 L674.4 515.9 L685.2 520.9 L696.0 525.7 L706.8 530.4 L717.6 534.9 L728.4 539.3 L739.2 543.6 L750.0 547.7 L760.8 551.7 L771.6 555.6 L782.4 559.4 L793.2 563.1 L804.0 566.6 L814.8 570.0 L825.6 573.4 L836.4 576.6 L847.2 579.8 L858.0 582.8 L868.8 585.7 L879.6 588.6 L890.4 591.4 L901.2 594.1 L912.0 596.7 L922.8 599.2 L933.6 601.7 L944.4 604.0 L955.2 606.3 L966.0 608.6 L976.8 610.7 L987.6 612.8 L998.4 614.9 L1009.2 616.8 L1020.0 618.8 L1030.8 620.6 L1041.6 622.4 L1052.4 624.2 L1063.2 625.9 L1074.0 627.5 L1084.8 629.1 L1095.6 630.6 L1106.4 632.1 L1117.2 633.6 L1128.0 635.0" fill="none" stroke="#1E7E34" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="642.0" cy="500" r="9" fill="#FFFFFF" stroke="#1E7E34" stroke-width="5"/>
+<text x="662.0" y="502" font-size="21" font-weight="600" fill="#1E7E34" text-anchor="start">Used on day 30</text>
+<text x="933.6" y="583.6504493033489" font-size="20" font-weight="500" fill="#1E7E34" text-anchor="start">Used one time</text>
+<text x="658.2" y="658" font-size="20" font-weight="500" fill="#5F5F64" text-anchor="start">Never used</text>
+<text x="480" y="474" font-size="18" font-weight="500" fill="#5F5F64" text-anchor="start">Strong</text>
+<text x="480" y="712" font-size="18" font-weight="500" fill="#5F5F64" text-anchor="start">Day 0</text>
+<text x="1128.0" y="712" font-size="18" font-weight="500" fill="#5F5F64" text-anchor="end">Day 120</text>
+<text x="804.0" y="712" font-size="18" font-weight="500" fill="#5F5F64" text-anchor="middle">Example: a fact</text>
+<text x="24" y="802" font-size="29" font-weight="700" fill="#1D1D1F" text-anchor="start">More features</text>
+<rect x="24" y="824" width="368" height="130" rx="22" fill="#FFFFFF" stroke="#D2D2D7" stroke-width="2"/>
+<circle cx="54" cy="860" r="8" fill="#0071E3"/>
+<text x="74" y="869" font-size="26" font-weight="600" fill="#1D1D1F" text-anchor="start">Saves sessions itself</text>
+<text x="46" y="904" font-size="21" font-weight="400" fill="#5F5F64" text-anchor="start">The work of each agent is</text>
+<text x="46" y="932" font-size="21" font-weight="400" fill="#5F5F64" text-anchor="start">summarized and kept.</text>
+<rect x="416" y="824" width="368" height="130" rx="22" fill="#FFFFFF" stroke="#D2D2D7" stroke-width="2"/>
+<circle cx="446" cy="860" r="8" fill="#0071E3"/>
+<text x="466" y="869" font-size="26" font-weight="600" fill="#1D1D1F" text-anchor="start">Brief at the start</text>
+<text x="438" y="904" font-size="21" font-weight="400" fill="#5F5F64" text-anchor="start">Profile, project page and</text>
+<text x="438" y="932" font-size="21" font-weight="400" fill="#5F5F64" text-anchor="start">last sessions, at once.</text>
+<rect x="808" y="824" width="368" height="130" rx="22" fill="#FFFFFF" stroke="#D2D2D7" stroke-width="2"/>
+<circle cx="838" cy="860" r="8" fill="#0071E3"/>
+<text x="858" y="869" font-size="26" font-weight="600" fill="#1D1D1F" text-anchor="start">Hand-offs</text>
+<text x="830" y="904" font-size="21" font-weight="400" fill="#5F5F64" text-anchor="start">One agent stops, and another</text>
+<text x="830" y="932" font-size="21" font-weight="400" fill="#5F5F64" text-anchor="start">agent continues the work.</text>
+<rect x="24" y="970" width="368" height="130" rx="22" fill="#FFFFFF" stroke="#D2D2D7" stroke-width="2"/>
+<circle cx="54" cy="1006" r="8" fill="#5E5CE6"/>
+<text x="74" y="1015" font-size="26" font-weight="600" fill="#1D1D1F" text-anchor="start">Learns in its sleep</text>
+<text x="46" y="1050" font-size="21" font-weight="400" fill="#5F5F64" text-anchor="start">Each night it joins facts into</text>
+<text x="46" y="1078" font-size="21" font-weight="400" fill="#5F5F64" text-anchor="start">a belief. You approve it.</text>
+<rect x="416" y="970" width="368" height="130" rx="22" fill="#FFFFFF" stroke="#D2D2D7" stroke-width="2"/>
+<circle cx="446" cy="1006" r="8" fill="#5E5CE6"/>
+<text x="466" y="1015" font-size="26" font-weight="600" fill="#1D1D1F" text-anchor="start">Newest version wins</text>
+<text x="438" y="1050" font-size="21" font-weight="400" fill="#5F5F64" text-anchor="start">Older facts are kept. Ask what</text>
+<text x="438" y="1078" font-size="21" font-weight="400" fill="#5F5F64" text-anchor="start">was true on a given day.</text>
+<rect x="808" y="970" width="368" height="130" rx="22" fill="#FFFFFF" stroke="#D2D2D7" stroke-width="2"/>
+<circle cx="838" cy="1006" r="8" fill="#5E5CE6"/>
+<text x="858" y="1015" font-size="26" font-weight="600" fill="#1D1D1F" text-anchor="start">Hides wrong facts</text>
+<text x="830" y="1050" font-size="21" font-weight="400" fill="#5F5F64" text-anchor="start">An agent reports an error.</text>
+<text x="830" y="1078" font-size="21" font-weight="400" fill="#5F5F64" text-anchor="start">You make the decision.</text>
+<rect x="24" y="1116" width="368" height="130" rx="22" fill="#FFFFFF" stroke="#D2D2D7" stroke-width="2"/>
+<circle cx="54" cy="1152" r="8" fill="#1E7E34"/>
+<text x="74" y="1161" font-size="26" font-weight="600" fill="#1D1D1F" text-anchor="start">Private topics</text>
+<text x="46" y="1196" font-size="21" font-weight="400" fill="#5F5F64" text-anchor="start">Your 6-digit code opens one</text>
+<text x="46" y="1224" font-size="21" font-weight="400" fill="#5F5F64" text-anchor="start">topic, for 24 hours at most.</text>
+<rect x="416" y="1116" width="368" height="130" rx="22" fill="#FFFFFF" stroke="#D2D2D7" stroke-width="2"/>
+<circle cx="446" cy="1152" r="8" fill="#1E7E34"/>
+<text x="466" y="1161" font-size="26" font-weight="600" fill="#1D1D1F" text-anchor="start">Shows its sources</text>
+<text x="438" y="1196" font-size="21" font-weight="400" fill="#5F5F64" text-anchor="start">Each answer names the</text>
+<text x="438" y="1224" font-size="21" font-weight="400" fill="#5F5F64" text-anchor="start">records that it came from.</text>
+<rect x="808" y="1116" width="368" height="130" rx="22" fill="#FFFFFF" stroke="#D2D2D7" stroke-width="2"/>
+<circle cx="838" cy="1152" r="8" fill="#1E7E34"/>
+<text x="858" y="1161" font-size="26" font-weight="600" fill="#1D1D1F" text-anchor="start">Cleans itself</text>
+<text x="830" y="1196" font-size="21" font-weight="400" fill="#5F5F64" text-anchor="start">Blank and repeated records</text>
+<text x="830" y="1224" font-size="21" font-weight="400" fill="#5F5F64" text-anchor="start">go to a shelf, then away.</text>
+<text x="600" y="1296" font-size="23" font-weight="600" fill="#1D1D1F" text-anchor="middle">One memory for all your agents, in plain files on your own Mac.</text>
+</svg>
