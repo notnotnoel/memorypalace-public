@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import re
 import sqlite3
 from contextlib import contextmanager
 from pathlib import Path
@@ -12,7 +13,8 @@ from palace.core.errors import StartupError
 from palace.core.scope import FLAGS
 from palace.store.vault import Vault
 
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2  # 2: long texts are indexed in parts; a reply can show the part that matched
+PART = 1200
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS meta(k TEXT PRIMARY KEY, v TEXT);
 CREATE TABLE IF NOT EXISTS items(
@@ -24,9 +26,11 @@ CREATE TABLE IF NOT EXISTS items(
   meta TEXT NOT NULL DEFAULT '{}', session TEXT);
 CREATE INDEX IF NOT EXISTS items_kind ON items(kind, room, status);
 CREATE INDEX IF NOT EXISTS items_session ON items(session);
+CREATE TABLE IF NOT EXISTS parts(rowid INTEGER PRIMARY KEY, item_id TEXT NOT NULL, n INTEGER NOT NULL, text TEXT NOT NULL);
+CREATE INDEX IF NOT EXISTS parts_item ON parts(item_id);
 CREATE VIRTUAL TABLE IF NOT EXISTS fts USING fts5(title, text, tokenize='unicode61 remove_diacritics 2');
 CREATE VIRTUAL TABLE IF NOT EXISTS tri USING fts5(title, text, tokenize='trigram');
-CREATE TABLE IF NOT EXISTS vecs(id TEXT PRIMARY KEY, model TEXT, dim INTEGER, v BLOB);
+CREATE TABLE IF NOT EXISTS vecs(id TEXT, n INTEGER, model TEXT, dim INTEGER, v BLOB, PRIMARY KEY(id, n));
 CREATE TABLE IF NOT EXISTS attn(id TEXT PRIMARY KEY, h REAL NOT NULL, t_ref REAL NOT NULL, pinned INTEGER NOT NULL DEFAULT 0);
 CREATE TABLE IF NOT EXISTS ents(item_id TEXT, ent TEXT);
 CREATE INDEX IF NOT EXISTS ents_ent ON ents(ent);
@@ -64,6 +68,38 @@ def open_db(path: Path) -> sqlite3.Connection:
     return c
 
 
+OPS_TABLES = ("jobs", "idem")  # working state that the event log does not hold
+
+
+def stale_schema(index_dir: Path) -> bool:
+    f = index_dir / "full.db"
+    if not f.exists():
+        return False
+    c = connect(f, readonly=True)
+    try:
+        return c.execute("SELECT v FROM meta WHERE k='schema'").fetchone()[0] != str(SCHEMA_VERSION)
+    except (sqlite3.Error, TypeError):
+        return False  # empty or unreadable: open_db decides
+    finally:
+        c.close()
+
+
+def carry(path: Path) -> dict[str, list[dict[str, Any]]]:
+    """Working state to keep across a rebuild. Without it, every note would go through the model again."""
+    c = connect(path, readonly=True)
+    try:
+        return {t: [dict(r) for r in c.execute(f"SELECT * FROM {t}")] for t in OPS_TABLES}
+    finally:
+        c.close()
+
+
+def restore_ops(c: sqlite3.Connection, state: dict[str, list[dict[str, Any]]]) -> None:
+    for j in state.get("jobs", []):
+        c.execute("UPDATE jobs SET status=?, attempts=?, reason=? WHERE kind=? AND item_id=?", (j["status"], j["attempts"], j["reason"], j["kind"], j["item_id"]))
+    for r in state.get("idem", []):
+        c.execute("INSERT OR IGNORE INTO idem VALUES(?,?,?)", (r["passport"], r["k"], r["ack"]))
+
+
 def get_meta(c: sqlite3.Connection, k: str) -> str:
     return c.execute("SELECT v FROM meta WHERE k=?", (k,)).fetchone()[0]
 
@@ -84,8 +120,43 @@ def txn(c: sqlite3.Connection):
         c.execute("COMMIT")
 
 
-def title_of(text: str) -> str:
-    return next((ln.strip() for ln in text.splitlines() if ln.strip()), "")[:80]
+_FRONT = re.compile(r"\A---\n.*?\n---(?:\n|\Z)", re.S)
+
+
+def body_of(text: str) -> str:
+    """The text without its properties block. A text that is only properties stays as it is."""
+    b = _FRONT.sub("", text, count=1)
+    return b if b.strip() else text
+
+
+def title_of(text: str, source_id: str | None = None) -> str:
+    """A note is called what its file is called; anything else by its first line."""
+    m = re.search(r"([^/]+)\.md(?:#\d+)?$", source_id or "")
+    if m:
+        return m.group(1)[:80]
+    return next((ln.strip() for ln in body_of(text).splitlines() if ln.strip()), "")[:80]
+
+
+def split(text: str, limit: int = PART) -> list[str]:
+    """Parts of about `limit` characters, cut at headings and paragraphs where possible."""
+    text = body_of(text)
+    if len(text) <= limit:
+        return [text]
+    out, cur = [], ""
+    for para in re.split(r"\n(?=#{1,4} )|\n\n", text):
+        while len(para) > limit:  # one long paragraph: cut at the last space
+            if cur:
+                out.append(cur)
+                cur = ""
+            at = para.rfind(" ", limit // 2, limit)
+            at = at if at > 0 else limit
+            out.append(para[:at])
+            para = para[at:].lstrip()
+        if cur and len(cur) + len(para) + 2 > limit:
+            out.append(cur)
+            cur = ""
+        cur = f"{cur}\n\n{para}" if cur else para
+    return [p for p in [*out, cur] if p.strip()] or [text[:limit]]
 
 
 def is_open_flags(flags: str) -> bool:
@@ -100,24 +171,25 @@ def upsert_item(c: sqlite3.Connection, r: dict[str, Any]) -> None:
     old = c.execute("SELECT rowid FROM items WHERE id=?", (r["id"],)).fetchone()
     if old:
         delete_item(c, r["id"], keep_vec=True)
-    cur = c.execute(
+    c.execute(
         "INSERT INTO items(id,kind,room,flags,rooms,status,author,recorded,valid,title,text,source_id,seq,version,"
         "scope_version,frozen,sources,meta,session) VALUES(:id,:kind,:room,:flags,:rooms,:status,:author,:recorded,"
         ":valid,:title,:text,:source_id,:seq,:version,:scope_version,:frozen,:sources,:meta,:session)", r)
-    rid = cur.lastrowid
-    c.execute("INSERT INTO fts(rowid,title,text) VALUES(?,?,?)", (rid, r["title"], r["text"]))
-    c.execute("INSERT INTO tri(rowid,title,text) VALUES(?,?,?)", (rid, r["title"], r["text"]))
+    for n, part in enumerate(split(r["text"])):
+        rid = c.execute("INSERT INTO parts(item_id,n,text) VALUES(?,?,?)", (r["id"], n, part)).lastrowid
+        c.execute("INSERT INTO fts(rowid,title,text) VALUES(?,?,?)", (rid, r["title"], part))
+        c.execute("INSERT INTO tri(rowid,title,text) VALUES(?,?,?)", (rid, r["title"], part))
     c.execute("DELETE FROM ents WHERE item_id=?", (r["id"],))
     for e in json.loads(r["meta"]).get("entities", []):
         c.execute("INSERT INTO ents VALUES(?,?)", (r["id"], str(e).lower()))
 
 
 def delete_item(c: sqlite3.Connection, id_: str, keep_vec: bool = False) -> None:
-    row = c.execute("SELECT rowid FROM items WHERE id=?", (id_,)).fetchone()
-    if row:
+    for row in c.execute("SELECT rowid FROM parts WHERE item_id=?", (id_,)).fetchall():
         c.execute("DELETE FROM fts WHERE rowid=?", (row[0],))
         c.execute("DELETE FROM tri WHERE rowid=?", (row[0],))
-        c.execute("DELETE FROM items WHERE id=?", (id_,))
+    c.execute("DELETE FROM parts WHERE item_id=?", (id_,))
+    c.execute("DELETE FROM items WHERE id=?", (id_,))
     c.execute("DELETE FROM ents WHERE item_id=?", (id_,)) if not keep_vec else None
     if not keep_vec:
         c.execute("DELETE FROM vecs WHERE id=?", (id_,))
@@ -127,9 +199,12 @@ def delete_item(c: sqlite3.Connection, id_: str, keep_vec: bool = False) -> None
 
 def _new_item(ev: dict[str, Any], id_: str, text: str, kind: str, extra: dict[str, Any]) -> dict[str, Any]:
     sc = ev["scope"]
+    title = title_of(text, ev.get("source_id"))
+    if kind == "session_card" and (g := re.search(r"^Goal: (.+)$", text, re.M)):  # a session is called what it was for
+        title = g.group(1)[:80]
     return dict(id=id_, kind=kind, room=ev.get("room", ""), flags=_csv(sc["flags"]), rooms=_csv(sc["rooms"]),
                 status=extra.get("status", "active"), author=ev.get("author", ""), recorded=ev["recorded"],
-                valid=ev.get("valid"), title=title_of(text), text=text, source_id=ev.get("source_id"),
+                valid=ev.get("seed_ts") or ev.get("valid"), title=title, text=text, source_id=ev.get("source_id"),
                 seq=ev["seq"], version=1, scope_version=1, frozen=0, sources=json.dumps(ev.get("sources", [])),
                 meta=json.dumps(extra.get("meta", {})), session=ev.get("session"))
 
@@ -143,7 +218,7 @@ def apply_event(c: sqlite3.Connection, vault: Vault, ev: dict[str, Any]) -> set[
         if vault.is_forgotten(id_, ev.get("source_id")):
             return set()
         if t == "retain":
-            text, extra, kind = vault.read_text(vault.body_path(id_)), {}, ev.get("rtype", "event")
+            text, extra, kind = vault.read_text(vault.body_path(id_)), {"meta": ev.get("meta") or {}}, ev.get("rtype", "event")
         else:
             raw = vault.read_text(vault.record_path(ev["rtype"], id_))
             extra, text, kind = {}, None, ev["rtype"]
@@ -179,6 +254,9 @@ def apply_event(c: sqlite3.Connection, vault: Vault, ev: dict[str, Any]) -> set[
                 frozen = 0
             c.execute("UPDATE items SET flags=?, rooms=?, scope_version=scope_version+1, version=version+1,"
                       " frozen=MAX(frozen,?) WHERE id=?", (_csv(nf), _csv(nr), frozen, tgt))
+            touched.add(tgt)
+    elif t == "moved":  # another room; the restrictions stay as they are
+        if c.execute("UPDATE items SET room=?, version=version+1 WHERE id=?", (ev["room"], tgt)).rowcount:
             touched.add(tgt)
     elif t == "outcome":
         for i in ev["targets"]:

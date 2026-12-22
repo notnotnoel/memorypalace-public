@@ -187,6 +187,43 @@ def rebuild(home: HOME = DEFAULT_HOME, json_: JSON = False):
 
 
 @app.command()
+def repair(home: HOME = DEFAULT_HOME, dry_run: Annotated[bool, typer.Option("--dry-run", help="Show the changes, change nothing.")] = False,
+           undo: Annotated[str, typer.Option(help="Take back the status changes of one run.")] = "", json_: JSON = False):
+    """Bring all stored records to today's quality rules. Deletes nothing. Stop the daemon first; model work continues in the daemon."""
+    from palace.keeper import quality
+    run(home, json_, lambda P: {"taken_back": quality.undo(P, undo)} if undo else quality.repair(P, dry_run))
+
+
+@app.command()
+def move(ids: list[str], room: Annotated[str, typer.Option(help="The new room.")], home: HOME = DEFAULT_HOME, json_: JSON = False):
+    """File records in another room. Who may read them does not change."""
+    from palace.keeper import quality
+    run(home, json_, lambda P: {"moved": quality.move(P, ids, room)})
+
+
+@app.command()
+def lock(ids: list[str], home: HOME = DEFAULT_HOME, json_: JSON = False):
+    """Make records private, with the pages and facts made from them. Only you can open them again (Declassify page)."""
+    from palace.keeper import quality
+    run(home, json_, lambda P: {"locked": quality.lock(P, ids)})
+
+
+@app.command()
+def clear_shelf(home: HOME = DEFAULT_HOME, days: Annotated[int, typer.Option(help="Only records on the shelf for this many days.")] = 30,
+                dry_run: Annotated[bool, typer.Option("--dry-run", help="Show the numbers, delete nothing.")] = False, json_: JSON = False):
+    """Delete old records of no use for good. The nightly run does this too; `[shelf] keep_days = 0` in config.toml stops it."""
+    from palace.keeper import quality
+    run(home, json_, lambda P: quality.clear_shelf(P, max(1, days), dry_run))
+
+
+@app.command()
+def nightly(home: HOME = DEFAULT_HOME, json_: JSON = False):
+    """Do the nightly run now: tidy, consolidate, test the search, report. The daemon does this at 03:00."""
+    from palace.keeper import nightly as N
+    run(home, json_, lambda P: N.run(P))
+
+
+@app.command()
 def forget(ids: Annotated[list[str] | None, typer.Argument()] = None, home: HOME = DEFAULT_HOME, code: str = "", pending: bool = False,
            undo: Annotated[str, typer.Option(help="Undo a pending forget by record id.")] = "", json_: JSON = False):
     """Forget records for good (after 10 minutes; undo until then)."""

@@ -5,7 +5,7 @@ DAY = 86400.0
 H0 = {"event": 7, "experience": 14, "fact": 30, "entity": 60, "belief": 90, "playbook": 90,
       "session_card": 14, "observation": 14, "handoff": 14, "page": 60}
 H_MAX = 730.0
-WEIGHTS = {"used": 1.0, "edited": 0.7, "open": 0.5, "ask_citation": 0.5, "evidence": 0.3, "surfaced": 0.1}
+WEIGHTS = {"used": 1.0, "edited": 0.7, "open": 0.5, "ask_citation": 0.5, "evidence": 0.3, "surfaced": 0.0}  # being shown is not use: only an opened, cited or helpful record gains
 
 
 def h0(kind: str) -> float:
@@ -33,5 +33,8 @@ def band(a: float) -> str:
     return "active" if a >= 0.5 else "fading" if a >= 0.1 else "dormant"
 
 
-def multiplier(a: float) -> float:
-    return 0.5 + 0.5 * a
+FADES = frozenset({"session_card", "observation"})  # only session logs lose rank with age; a fact or note never does
+
+
+def multiplier(a: float, kind: str = "session_card") -> float:
+    return 0.5 + 0.5 * a if kind in FADES else 1.0

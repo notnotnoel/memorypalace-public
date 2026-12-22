@@ -1,0 +1,26 @@
+{% extends "base.html" %}{% block title %}Quality{% endblock %}{% block h1 %}Quality{% endblock %}
+{% macro share(a, b) %}{{ a }} of {{ b }}{% if b %} ({{ (100 * a / b)|round|int }}%){% endif %}{% endmacro %}
+{% block body %}
+<h2 id="week">Last 7 days</h2>
+<table><tbody>
+<tr><th scope="row">Searches answered</th><td>{{ share(u.found, u.searches) }}</td></tr>
+<tr><th scope="row">Searches with no answer</th><td>{{ share(u.not_found, u.searches) }}</td></tr>
+<tr><th scope="row">Searches that led to use</th><td>{{ share(u.led_to_use, u.searches) }}</td></tr>
+<tr><th scope="row">Private records matched</th><td>{{ u.private_blocked }}</td></tr>
+<tr><th scope="row">Empty briefs</th><td>{{ share(u.empty_briefs, u.briefs) }}</td></tr>
+</tbody></table>
+<h2 id="data">Stored data</h2>
+<table><tbody>
+<tr><th scope="row">Useful records</th><td>{{ share(q.useful, q.live) }}</td></tr>
+<tr><th scope="row">Session cards with a result</th><td>{{ share(q.cards_with_result, q.cards) }}</td></tr>
+<tr><th scope="row">Summaries waiting for the model</th><td>{{ q.waiting_summaries }}</td></tr>
+{% for why, n in q.shelf.items() %}<tr><th scope="row">On the shelf: {{ names.get(why, why) }}</th><td>{{ n }}</td></tr>{% endfor %}
+</tbody></table>
+<p class="muted">{% if not keep %}The shelf is not cleared: keep_days is 0.{% elif clear.next %}Records are deleted after {{ keep }} days on the shelf. Next: {{ clear.next }}.{% else %}The shelf is empty.{% endif %}</p>
+<h2 id="nights">Nightly test</h2>
+{% if runs %}<table><thead><tr><th scope="col">Day</th><th scope="col">Found, all data</th><th scope="col">Found by a cloud agent</th><th scope="col">Rank change</th></tr></thead><tbody>
+{% for r in runs %}<tr><td>{{ r.day }}</td><td>{{ share(r.test_all.hit or 0, r.test_all.n or 0) }}</td><td>{{ share(r.test_cloud.hit or 0, r.test_cloud.n or 0) }}</td><td>{% if r.tune.kept %}Kept{% elif r.tune.tried %}Tried, not better{% else %}None{% endif %}</td></tr>{% endfor %}
+</tbody></table>{% else %}<p class="muted">The first test runs tonight.</p>{% endif %}
+{% if u.unanswered %}<h2 id="gaps">Questions with no answer</h2><ul>{% for x in u.unanswered %}<li>{{ x }}</li>{% endfor %}</ul>{% endif %}
+{% if questions %}<h2 id="questions">Test questions ({{ questions|length }})</h2><details><summary>Show the questions</summary><ol>{% for x in questions %}<li>{{ x.q }}</li>{% endfor %}</ol></details>{% endif %}
+{% endblock %}

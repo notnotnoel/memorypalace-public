@@ -21,6 +21,9 @@
     "POST /a2a/agents/{name}": {
       "operation_id": "relay_agent_a2a_agents__name__post"
     },
+    "POST /v1/access": {
+      "operation_id": "access"
+    },
     "POST /v1/ask": {
       "operation_id": "ask"
     },
@@ -114,9 +117,12 @@
         "cached",
         "degraded",
         "items",
+        "locked",
         "next_cursor",
+        "note",
         "query",
         "room",
+        "state",
         "tokens_used",
         "truncated"
       ],
@@ -129,9 +135,12 @@
         "cached",
         "degraded",
         "items",
+        "locked",
         "next_cursor",
+        "note",
         "query",
         "room",
+        "state",
         "tokens_used",
         "truncated"
       ],
@@ -186,9 +195,12 @@
         "cached",
         "degraded",
         "items",
+        "locked",
         "next_cursor",
+        "note",
         "query",
         "room",
+        "state",
         "tokens_used",
         "truncated"
       ],
@@ -212,9 +224,12 @@
         "cached",
         "degraded",
         "items",
+        "locked",
         "next_cursor",
+        "note",
         "query",
         "room",
+        "state",
         "tokens_used",
         "truncated"
       ],
@@ -223,6 +238,7 @@
     "palace_outcome": {
       "in": [
         "ids",
+        "note",
         "result",
         "session_id"
       ],
@@ -246,6 +262,7 @@
     },
     "palace_recall": {
       "in": [
+        "as_of",
         "budget_tokens",
         "cursor",
         "query",
@@ -258,17 +275,34 @@
         "cached",
         "degraded",
         "items",
+        "locked",
         "next_cursor",
+        "note",
         "query",
         "room",
+        "state",
         "tokens_used",
         "truncated"
       ],
       "read_only": true
     },
+    "palace_request_access": {
+      "in": [
+        "reason",
+        "topic"
+      ],
+      "out": [
+        "message",
+        "status",
+        "topic"
+      ],
+      "read_only": false
+    },
     "palace_retain": {
       "in": [
+        "basis",
         "idempotency_key",
+        "key",
         "room",
         "scope",
         "session_id",
@@ -278,6 +312,7 @@
       "out": [
         "duplicate",
         "event_id",
+        "note",
         "room",
         "scope",
         "seq"
@@ -311,13 +346,15 @@
     },
     "palace_sessions": {
       "in": [
+        "budget_tokens",
         "level",
         "query",
         "session_id"
       ],
       "out": [
         "events",
-        "items"
+        "items",
+        "truncated"
       ],
       "read_only": true
     },
@@ -336,6 +373,15 @@
   },
   "openapi_version": "3.1.0",
   "schemas": {
+    "AccessAck": [
+      "message",
+      "status",
+      "topic"
+    ],
+    "AccessIn": [
+      "reason",
+      "topic"
+    ],
     "AgentInfo": [
       "description",
       "mode",
@@ -411,6 +457,9 @@
       "band",
       "id",
       "kind",
+      "match",
+      "older",
+      "partial",
       "recorded",
       "room",
       "section",
@@ -423,11 +472,18 @@
       "cached",
       "degraded",
       "items",
+      "locked",
       "next_cursor",
+      "note",
       "query",
       "room",
+      "state",
       "tokens_used",
       "truncated"
+    ],
+    "LockedTopic": [
+      "matches",
+      "topic"
     ],
     "MapReply": [
       "rooms",
@@ -453,6 +509,7 @@
     ],
     "OutcomeIn": [
       "ids",
+      "note",
       "result",
       "session_id"
     ],
@@ -466,6 +523,7 @@
       "text"
     ],
     "RecallIn": [
+      "as_of",
       "budget_tokens",
       "cursor",
       "query",
@@ -476,12 +534,15 @@
     "RetainAck": [
       "duplicate",
       "event_id",
+      "note",
       "room",
       "scope",
       "seq"
     ],
     "RetainIn": [
+      "basis",
       "idempotency_key",
+      "key",
       "room",
       "scope",
       "session_id",
@@ -521,13 +582,15 @@
       "topic"
     ],
     "SessionsIn": [
+      "budget_tokens",
       "level",
       "query",
       "session_id"
     ],
     "SessionsReply": [
       "events",
-      "items"
+      "items",
+      "truncated"
     ],
     "ValidationError": [
       "ctx",

@@ -11,7 +11,7 @@ if TYPE_CHECKING:
 def pending_count(P: Palace) -> int:
     from palace.keeper import review
     n = review.needs_you(P)
-    return len(n["proposals"]) + len(n["drafts"]) + len(n["held"]) + len(n["dead"]) + len(n["alerts"])
+    return len(n["access"]) + len(n["proposals"]) + len(n["drafts"]) + len(n["held"]) + len(n["dead"]) + len(n["alerts"])
 
 
 def notify(P: Palace, post: Callable[[str, dict[str, Any], str | None], dict[str, Any]], base_url: str = "http://127.0.0.1:7710") -> int:

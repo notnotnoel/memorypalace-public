@@ -1,8 +1,9 @@
 {% extends "base.html" %}{% block title %}Needs you{% endblock %}{% block h1 %}Needs you{% endblock %}
 {% block body %}
-{% set total = n.proposals|length + n.drafts|length + n.held|length + n.dead|length + n.alerts|length %}
+{% set total = n.access|length + n.proposals|length + n.drafts|length + n.held|length + n.dead|length + n.alerts|length %}
 <p>{% if total == 0 %}Nothing needs you right now.{% else %}{{ total }} thing(s) need you. Five new suggestions at most appear each day.{% endif %}</p>
 {% for a in n.alerts %}<div class="card"><strong>Problem:</strong> {{ a }}</div>{% endfor %}
+{% if n.access %}<div class="card"><strong>{{ n.access|length }} agent request(s)</strong> to read personal data. <a href="/access">Decide</a></div>{% endif %}
 <h2 id="props">Suggestions ({{ n.proposals|length }})</h2>
 {% for p in n.proposals %}<div class="card">
 <p><span class="tag">{{ p.meta.review or p.kind }}</span> <a href="/record/{{ p.id }}">Details</a></p>

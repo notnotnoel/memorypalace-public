@@ -9,12 +9,12 @@ from pathlib import Path
 from urllib.parse import parse_qs, quote
 
 from fastapi import APIRouter, Request
-from fastapi.responses import HTMLResponse, RedirectResponse
+from fastapi.responses import HTMLResponse, RedirectResponse, Response
 from fastapi.templating import Jinja2Templates
 
 from palace.core.errors import PalaceError
 from palace.core.scope import Backing, Clearance, HttpToken, Passport, named_scope
-from palace.keeper import bus, insights, owner, review
+from palace.keeper import access, bus, insights, nightly, owner, quality, review
 from palace.keeper.service import Palace
 from palace.server import theme
 
@@ -229,6 +229,36 @@ def build(P: Palace) -> APIRouter:
             return x
         sid, f = x
         return go("/forget", msg="Forget cancelled. The record is kept." if owner.forget_undo(P, sid, f.get("id", "")) else "") if f.get("id") else go("/forget")
+
+    @r.get("/access", response_class=HTMLResponse)
+    def access_page(req: Request):
+        if (g := guard(req)):
+            return g
+        return page(req, "access.html", v=access.view(P))
+
+    @r.post("/access")
+    async def access_do(req: Request):
+        x = await posted(req)
+        if isinstance(x, RedirectResponse):
+            return x
+        sid, f = x
+        act = f.get("do", "")
+        try:
+            access.stop(P, sid, f.get("id", "")) if act == "stop" else access.decide(P, sid, f.get("id", ""), act == "approve")
+        except PalaceError as e:
+            return go("/access", err=e.message)
+        return go("/access", msg={"approve": "Open for 24 hours at most.", "stop": "Access stopped."}.get(act, "Refused."))
+
+    @r.get("/logo.svg")
+    def logo():
+        return Response((Path(__file__).parent / "templates" / "logo.svg").read_text(), media_type="image/svg+xml", headers={"Cache-Control": "max-age=86400"})
+
+    @r.get("/quality", response_class=HTMLResponse)
+    def quality_page(req: Request):
+        if (g := guard(req)):
+            return g
+        qs = [q for q in nightly.questions(P) if q["q"]]
+        return page(req, "quality.html", u=nightly.usage(P, P.clock() - 7 * 86400), q=quality.health(P), names=quality.NAMES, clear=quality.clear_shelf(P, dry_run=True), keep=quality.keep_days(P), runs=nightly.reports(P, 14)[::-1], questions=qs)
 
     @r.get("/review", response_class=HTMLResponse)
     def review_page(req: Request):

@@ -18,6 +18,11 @@ from palace.core.errors import PalaceError, forbidden
 from palace.core.scope import HttpToken, Passport, SocketPeer
 
 STEPUP_TTL = 15 * 60
+OPS_SCHEMA = """
+CREATE TABLE IF NOT EXISTS access(id TEXT PRIMARY KEY, ts REAL, agent TEXT, topic TEXT, reason TEXT, status TEXT, until REAL, once INT, ids TEXT DEFAULT '');
+CREATE TABLE IF NOT EXISTS shares(ts REAL, agent TEXT, topic TEXT, access_id TEXT, ids TEXT);
+CREATE TABLE IF NOT EXISTS searches(ts REAL, agent TEXT, op TEXT, room TEXT, session TEXT, query TEXT, state TEXT, match REAL, items INT, tokens INT, ms REAL, locked INT);
+"""
 
 
 def _h(tok: str) -> str:
@@ -34,7 +39,7 @@ class Gate:
         self._steps: dict[str, float] = {}
         self.ops = sqlite3.connect(self.home / "ops.db", check_same_thread=False, isolation_level=None)
         self.ops.executescript("CREATE TABLE IF NOT EXISTS audit(ts REAL, agent TEXT, op TEXT, ids TEXT);"
-                               "CREATE TABLE IF NOT EXISTS caps(agent TEXT, day TEXT, kind TEXT, n INT, PRIMARY KEY(agent,day,kind));")
+                               "CREATE TABLE IF NOT EXISTS caps(agent TEXT, day TEXT, kind TEXT, n INT, PRIMARY KEY(agent,day,kind));" + OPS_SCHEMA)
 
     # ---- passports
     def _load(self) -> dict[str, dict[str, Any]]:
@@ -117,6 +122,10 @@ class Gate:
             n = self.ops.execute("SELECT n FROM caps WHERE agent=? AND day=? AND kind=?", (p.agent, day, kind)).fetchone()[0]
         if n > cap:
             raise PalaceError("CAP_EXCEEDED", "Daily limit reached for this agent.", "try again tomorrow")
+
+    def rows(self, sql: str, *a: Any) -> list[tuple[Any, ...]]:
+        with self._lock:
+            return self.ops.execute(sql, a).fetchall()
 
     def audit(self, agent: str, op: str, ids: list[str]) -> None:
         with self._lock:

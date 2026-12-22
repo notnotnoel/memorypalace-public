@@ -88,6 +88,7 @@ def forget_now(P: Palace, ids: list[str]) -> list[str]:
     """Ledger -> event -> index rows -> files, in the writer. Cascades to derived records."""
     P.attn.flush(wait=True)
     todo: list[str] = []
+    traces: list[tuple[str, str | None, str]] = []
 
     def build(w: Writer):
         gone: set[str] = set()
@@ -98,6 +99,11 @@ def forget_now(P: Palace, ids: list[str]) -> list[str]:
             if i in gone:
                 continue
             gone.add(i)
+            me = w.full.execute("SELECT * FROM items WHERE id=?", (i,)).fetchone()
+            if me is not None:  # older versions say the same thing: of the note, of the value, of the session's card
+                stack += [r[0] for r in w.full.execute("SELECT id FROM items WHERE (source_id IS NOT NULL AND source_id=?) OR json_extract(meta,'$.replaced_by')=?", (me["source_id"], i))]
+                if me["kind"] == "session_card" and me["session"]:
+                    stack += [r[0] for r in w.full.execute("SELECT id FROM items WHERE session=? AND author='observer'", (me["session"],))]
             for r in w.full.execute("SELECT id, sources FROM items WHERE sources LIKE ?", (f"%{i}%",)):
                 srcs = json.loads(r["sources"])
                 if i in srcs:
@@ -117,9 +123,9 @@ def forget_now(P: Palace, ids: list[str]) -> list[str]:
         for i, r in rows.items():  # 2. files, caches, session spool
             w.vault.delete_files_for(i)
             if r:
-                f = Path(P.home / "cache" / "embeddings") / sha256(f"{r['title']}\n{r['text']}"[:2000])
-                if f.exists():
-                    f.unlink()
+                for part in db.split(r["text"]):
+                    (Path(P.home / "cache" / "embeddings") / sha256(f"{r['title']}\n{part}"[:2000])).unlink(missing_ok=True)
+                traces.append((i, r["source_id"], f"{r['title']} {r['text']}"))
                 if r["session"] and r["kind"] == "session_card":
                     sessions.forget_session(P, r["session"])
         todo.extend(gone)
@@ -127,6 +133,8 @@ def forget_now(P: Palace, ids: list[str]) -> list[str]:
 
     ack = P.writer.submit(Op(build)).result(timeout=60)
     _scrub_attention_logs(P, set(todo))  # 3. attention state
+    from palace.keeper import nightly
+    nightly.forget_traces(P, traces)
     from palace.keeper import backup
     backup.push_ledger(P)  # 4. ledger to the backup disk (retried by the next backup if the disk is away)
     P.brief_cache.clear()
@@ -210,12 +218,18 @@ def rebuild(P: Palace) -> None:
     """Delete both indexes and rebuild from the vault; attention is replayed from its logs."""
     P.attn.flush(wait=True)
     P.writer.close()
+    state = db.carry(P.vault.index_dir / "full.db")
     for f in P.vault.index_dir.glob("*.db*"):
         f.unlink()
     P.writer = Writer(P.vault, P.clock)
+    restore_state(P, state)
+
+
+def restore_state(P: Palace, state: dict[str, list[dict[str, Any]]]) -> None:
     w = P.writer
     with db.txn(w.full):
         attn.replay(w.full, P.vault)
+        db.restore_ops(w.full, state)
     with db.txn(w.open):
         for r in w.full.execute("SELECT id FROM items"):
             db.copy_item(w.full, w.open, r["id"])
@@ -240,8 +254,8 @@ def list_records(P: Palace, q: str = "", limit: int = 50) -> list[dict[str, Any]
     with P.pools.full().conn() as c:
         if q.strip():
             terms = [t for t in __import__("re").findall(r"\w+", q)]
-            ids = [r[0] for r in c.execute("SELECT i.id FROM fts JOIN items i ON i.rowid=fts.rowid WHERE fts MATCH ? ORDER BY bm25(fts) LIMIT ?",
-                                           (" OR ".join(f'"{t}"' for t in terms) or '""', limit))] if terms else []
+            ids = list(dict.fromkeys(r[0] for r in c.execute("SELECT p.item_id FROM fts JOIN parts p ON p.rowid=fts.rowid WHERE fts MATCH ? ORDER BY bm25(fts) LIMIT ?",
+                                           (" OR ".join(f'"{t}"' for t in terms) or '""', limit * 3))))[:limit] if terms else []
             rows = [c.execute("SELECT * FROM items WHERE id=?", (i,)).fetchone() for i in ids]
         else:
             rows = c.execute("SELECT * FROM items WHERE kind NOT IN ('observation') ORDER BY recorded DESC LIMIT ?", (limit,)).fetchall()

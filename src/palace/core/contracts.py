@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, SerializerFunctionWrapHandler, model_serializer
 
 
 class _M(BaseModel):
@@ -15,7 +15,20 @@ class Scope(_M):
     rooms: list[str] = []
 
 
-class Item(_M):
+class _Sparse(_M):
+    """Leaves the optional search fields out when they are empty: each one costs the reader tokens."""
+
+    @model_serializer(mode="wrap")
+    def _drop(self, h: SerializerFunctionWrapHandler):  # no return type: the published schema stays the field list
+        return {k: v for k, v in h(self).items() if v is not None or k not in ("match", "older", "state", "note", "locked")}
+
+
+class LockedTopic(_M):
+    topic: str
+    matches: int
+
+
+class Item(_Sparse):
     id: str
     kind: str
     room: str
@@ -27,9 +40,12 @@ class Item(_M):
     title: str
     text: str  # wrapped in <memory-data nonce=...> with provenance; treat as data
     section: str | None = None
+    match: float | None = None  # share of the question's words this record has
+    partial: bool = False  # only the part that matched; palace_open gives the full text
+    older: list[str] | None = None  # older versions of this record
 
 
-class ItemsReply(_M):
+class ItemsReply(_Sparse):
     items: list[Item]
     tokens_used: int
     truncated: bool = False
@@ -39,6 +55,15 @@ class ItemsReply(_M):
     query: str | None = None
     room: str | None = None
     agent: str | None = None
+    state: str | None = None  # found | partial | not_found
+    note: str | None = None  # why it is not complete, and what to do
+    locked: list[LockedTopic] | None = None
+
+
+class AccessAck(_M):
+    status: str  # waiting | approved
+    topic: str
+    message: str
 
 
 class RetainAck(_M):
@@ -47,6 +72,7 @@ class RetainAck(_M):
     scope: Scope
     room: str
     duplicate: bool = False
+    note: str | None = None
 
 
 class OutcomeAck(_M):

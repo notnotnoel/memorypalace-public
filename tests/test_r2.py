@@ -142,7 +142,7 @@ def test_you_model_is_private_and_evidence_backed(P, cloud, local):
     from palace.core.scope import Clearance
     from palace.keeper import sessions
     (P.home / "config.toml").write_text('[folders]\n"/w" = "R"\n')
-    sessions.observe(P, mk("o", read=Clearance(level="none")), "s1", "h", "/w", [{"hook_event_name": "PostToolUse", "tool_name": "Bash", "tool_input": {"command": "git commit -m 'x'"}, "tool_response": "ok", "exit_code": 0, "t": 1.0}, {"hook_event_name": "Stop", "t": 2.0}])
+    sessions.observe(P, mk("o", read=Clearance(level="none")), "s1", "h", "/w", [{"hook_event_name": "PostToolUse", "tool_name": "Bash", "tool_input": {"command": "git commit -m 'x'"}, "tool_response": "ok", "exit_code": 0, "t": P.clock() - 9}, {"hook_event_name": "Stop", "t": P.clock()}])
     rid = review.you_model(P)
     assert rid
     assert P.recall(cloud, "What you did well")["items"] == [] and not any(i["kind"] == "you_model" for i in P.open(local, [rid])["items"] if False)
@@ -193,12 +193,11 @@ def test_observer_model_pass_makes_summary_and_draft_handoff(tmp_path, clock, cl
             return super().chat(system, user, max_tokens)
     P = Palace(tmp_path / "h", provider=M(), clock=clock, embed=False)
     (P.home / "config.toml").write_text('[folders]\n"/w" = "R"\n')
-    sessions.observe(P, mk("o", read=Clearance(level="none")), "m1", "h", "/w", [{"hook_event_name": "UserPromptSubmit", "prompt": "fix parser", "t": 1.0}, {"hook_event_name": "Stop", "t": 2.0}])
+    sessions.observe(P, mk("o", read=Clearance(level="none")), "m1", "h", "/w", [{"hook_event_name": "UserPromptSubmit", "prompt": "fix parser", "t": P.clock() - 9}, {"hook_event_name": "Stop", "summary": "Parser fixed.", "t": P.clock()}])
     assert sessions.run_model_queue(P) == 1
-    items = sessions.sessions_search(P, mk("c"), session_id="m1", level="observations")["items"] if False else None
-    _ = items
-    with P.pools.full().conn() as c:
-        assert c.execute("SELECT COUNT(*) FROM items WHERE kind='observation' AND text LIKE '%Parser fixed%'").fetchone()[0] == 1
+    with P.pools.full().conn() as c:  # the summary is on the session's one card
+        cards = c.execute("SELECT text FROM items WHERE kind='session_card' AND status='active'").fetchall()
+        assert len(cards) == 1 and "Outcome: Parser fixed" in cards[0][0] and "Failed attempts: tried PEG" in cards[0][0]
     nd = review.needs_you(P)["drafts"]
     assert len(nd) == 1 and sessions.inbox(P, mk("anyone"))["items"] == []                      # drafts are invisible until approved
     review.approve_draft(P, step(P), nd[0]["id"])

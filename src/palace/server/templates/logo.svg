@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="1088 48 424 424" role="img" aria-label="MemoryPalace">
+<g stroke="#1D1D1F" stroke-width="7" stroke-linejoin="round" stroke-linecap="round" fill="#FFFFFF"><path d="M1136 196 L1300 108 L1464 196 Z"/><rect x="1140" y="196" width="320" height="34"/><rect x="1152" y="230" width="296" height="176"/><rect x="1132" y="406" width="336" height="24"/><rect x="1108" y="430" width="384" height="26"/><path d="M1300 108 V82" fill="none"/></g>
+<circle cx="1300" cy="72" r="13" fill="#0071E3"/>
+<circle cx="1300" cy="164" r="17" fill="none" stroke="#0071E3" stroke-width="7"/>
+<path d="M1174 402 V300 a32 32 0 0 1 64 0 V402 Z" fill="#FFFFFF" stroke="#1D1D1F" stroke-width="6" stroke-linejoin="round"/>
+<path d="M1184 399 V300 a22 22 0 0 1 44 0 V399 Z" fill="#0071E3" opacity=".85"/>
+<path d="M1268 402 V300 a32 32 0 0 1 64 0 V402 Z" fill="#FFFFFF" stroke="#1D1D1F" stroke-width="6" stroke-linejoin="round"/>
+<path d="M1278 399 V300 a22 22 0 0 1 44 0 V399 Z" fill="#0071E3" opacity=".85"/>
+<path d="M1362 402 V300 a32 32 0 0 1 64 0 V402 Z" fill="#FFFFFF" stroke="#1D1D1F" stroke-width="6" stroke-linejoin="round"/>
+<path d="M1372 399 V300 a22 22 0 0 1 44 0 V399 Z" fill="#0071E3" opacity=".85"/>
+</svg>

@@ -1,0 +1,18 @@
+{% extends "base.html" %}{% block title %}Access{% endblock %}{% block h1 %}Access to personal data{% endblock %}
+{% block body %}
+<p>One topic, one agent, 24 hours at most. Family, health and money are for one use. Passwords, keys and employer data never open.</p>
+<h2 id="waiting">Waiting for you ({{ v.waiting|length }})</h2>
+{% for a in v.waiting %}<div class="card"><p><strong>{{ a.agent }}</strong> asks for <strong>{{ a.topic }}</strong>{% if a.once %} <span class="tag">one use</span>{% endif %}</p>
+<p>{{ a.reason }}</p><p class="muted">{{ a.ts|timestamp }}</p>
+<form method="post" action="/access"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="id" value="{{ a.id }}">
+<button type="submit" name="do" value="approve">Allow {{ a.topic }} for {{ a.agent }}</button> <button class="secondary" type="submit" name="do" value="refuse">Refuse</button></form></div>
+{% else %}<p class="muted">No requests.</p>{% endfor %}
+<h2 id="open">Open now ({{ v.open|length }})</h2>
+{% for a in v.open %}<div class="card"><p><strong>{{ a.agent }}</strong> can read <strong>{{ a.topic }}</strong> until {{ a.until|timestamp }}</p>
+<form method="post" action="/access"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="id" value="{{ a.id }}"><button class="danger" type="submit" name="do" value="stop">Stop {{ a.topic }} for {{ a.agent }}</button></form></div>
+{% else %}<p class="muted">Nothing is open.</p>{% endfor %}
+<h2 id="shares">What was shared</h2>
+{% if v.shares %}<table><thead><tr><th scope="col">When</th><th scope="col">Agent</th><th scope="col">Topic</th><th scope="col">Records</th></tr></thead><tbody>
+{% for s in v.shares %}<tr><td>{{ s.ts|timestamp }}</td><td>{{ s.agent }}</td><td>{{ s.topic }}</td><td>{% for r in s.records %}<a href="/record/{{ r.id }}">{{ r.title or "Untitled" }}</a>{% if not loop.last %}, {% endif %}{% endfor %}</td></tr>{% endfor %}
+</tbody></table>{% else %}<p class="muted">Nothing was shared.</p>{% endif %}
+{% endblock %}

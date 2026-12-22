@@ -1,6 +1,47 @@
 {
   "components": {
     "schemas": {
+      "AccessAck": {
+        "properties": {
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "topic": {
+            "title": "Topic",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "topic",
+          "message"
+        ],
+        "title": "AccessAck",
+        "type": "object"
+      },
+      "AccessIn": {
+        "properties": {
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          },
+          "topic": {
+            "title": "Topic",
+            "type": "string"
+          }
+        },
+        "required": [
+          "topic",
+          "reason"
+        ],
+        "title": "AccessIn",
+        "type": "object"
+      },
       "AgentInfo": {
         "properties": {
           "description": {
@@ -438,6 +479,36 @@
             "title": "Kind",
             "type": "string"
           },
+          "match": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Match"
+          },
+          "older": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Older"
+          },
+          "partial": {
+            "default": false,
+            "title": "Partial",
+            "type": "boolean"
+          },
           "recorded": {
             "title": "Recorded",
             "type": "number"
@@ -521,6 +592,20 @@
             "title": "Items",
             "type": "array"
           },
+          "locked": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/LockedTopic"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Locked"
+          },
           "next_cursor": {
             "anyOf": [
               {
@@ -531,6 +616,17 @@
               }
             ],
             "title": "Next Cursor"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
           },
           "query": {
             "anyOf": [
@@ -554,6 +650,17 @@
             ],
             "title": "Room"
           },
+          "state": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "State"
+          },
           "tokens_used": {
             "title": "Tokens Used",
             "type": "integer"
@@ -569,6 +676,24 @@
           "tokens_used"
         ],
         "title": "ItemsReply",
+        "type": "object"
+      },
+      "LockedTopic": {
+        "properties": {
+          "matches": {
+            "title": "Matches",
+            "type": "integer"
+          },
+          "topic": {
+            "title": "Topic",
+            "type": "string"
+          }
+        },
+        "required": [
+          "topic",
+          "matches"
+        ],
+        "title": "LockedTopic",
         "type": "object"
       },
       "MapReply": {
@@ -696,6 +821,11 @@
             "title": "Ids",
             "type": "array"
           },
+          "note": {
+            "default": "",
+            "title": "Note",
+            "type": "string"
+          },
           "result": {
             "title": "Result",
             "type": "string"
@@ -771,6 +901,18 @@
       },
       "RecallIn": {
         "properties": {
+          "as_of": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "YYYY-MM-DD: what was true on that day",
+            "title": "As Of"
+          },
           "budget_tokens": {
             "default": 1500,
             "title": "Budget Tokens",
@@ -843,6 +985,17 @@
             "title": "Event Id",
             "type": "string"
           },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
           "room": {
             "title": "Room",
             "type": "string"
@@ -866,6 +1019,18 @@
       },
       "RetainIn": {
         "properties": {
+          "basis": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "owner | tool | agent | external: who stands behind this text",
+            "title": "Basis"
+          },
           "idempotency_key": {
             "anyOf": [
               {
@@ -876,6 +1041,18 @@
               }
             ],
             "title": "Idempotency Key"
+          },
+          "key": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Name of one changing fact, such as myapp.version. A new value ends the older one.",
+            "title": "Key"
           },
           "room": {
             "anyOf": [
@@ -1164,6 +1341,11 @@
       },
       "SessionsIn": {
         "properties": {
+          "budget_tokens": {
+            "default": 1500,
+            "title": "Budget Tokens",
+            "type": "integer"
+          },
           "level": {
             "default": "cards",
             "title": "Level",
@@ -1206,6 +1388,11 @@
             },
             "title": "Items",
             "type": "array"
+          },
+          "truncated": {
+            "default": false,
+            "title": "Truncated",
+            "type": "boolean"
           }
         },
         "title": "SessionsReply",
@@ -1360,6 +1547,44 @@
           }
         },
         "summary": "Relay Agent"
+      }
+    },
+    "/v1/access": {
+      "post": {
+        "operationId": "access",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AccessIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccessAck"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Access "
       }
     },
     "/v1/agents": {

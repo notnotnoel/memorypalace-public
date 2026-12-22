@@ -63,6 +63,7 @@ class Omlx:
         try:
             r = httpx.post(f"{self.base}/chat/completions", headers=self.h, timeout=self.timeout, json={
                 "model": m, "temperature": 0.1, "max_tokens": max_tokens,
+                "chat_template_kwargs": {"enable_thinking": False},  # a form needs no reasoning; it would use up max_tokens
                 "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}]})
             return r.json()["choices"][0]["message"]["content"]
         except Exception:
@@ -92,14 +93,15 @@ class Router:
         return isinstance(self.p, RulesOnly)
 
     def structured(self, system: str, user: str, schema: type[BaseModel], max_tokens: int = 800) -> BaseModel | None:
-        sys_ = f"{system}\nReply with JSON only, matching this schema:\n{json.dumps(schema.model_json_schema())}"
+        sys_ = (f"{system}\nReply with one JSON object only. Fill in this form and keep these exact top-level keys:\n{json.dumps(form(schema))}\n"
+                "Use [] when there is nothing to list.")
         with self._sem:
             for attempt in (0, 1):
                 raw = self.p.chat(sys_, user if attempt == 0 else user + "\n\nYour last reply was not valid JSON. Reply with JSON only.", max_tokens)
                 if raw is None:
                     raise PalaceError("MODEL_DOWN", "The local model is not answering.", "jobs wait; rules-only mode")
                 try:
-                    return schema.model_validate_json(_json_slice(raw))
+                    return schema.model_validate(_unwrap(json.loads(_json_slice(raw)), schema))
                 except (ValidationError, ValueError):
                     continue
         return None
@@ -108,6 +110,31 @@ class Router:
         t0 = time.monotonic()
         out = self.p.embed(texts)
         return out if out is not None and time.monotonic() - t0 < 5 else None
+
+
+def form(schema: type[BaseModel]) -> dict[str, Any]:
+    """A form to fill in. Small models copy a JSON schema back instead of filling it, so they never see one."""
+    s = schema.model_json_schema()
+    defs = s.get("$defs", {})
+
+    def blank(name: str, f: dict[str, Any]) -> Any:
+        if "$ref" in f:
+            f = defs[f["$ref"].rsplit("/", 1)[1]]
+        if f.get("type") == "object" or "properties" in f:
+            return {k: blank(k, v) for k, v in f.get("properties", {}).items()}
+        if f.get("type") == "array":
+            return [blank(f.get("description", name.rstrip("s")), f.get("items", {}))]
+        return f"<{f.get('description', name)}>"
+
+    return blank("", s)
+
+
+def _unwrap(d: Any, schema: type[BaseModel]) -> Any:
+    """Some models still nest the answer one level down, under a schema word."""
+    if isinstance(d, dict) and not set(d) & set(schema.model_fields):
+        inner = [v for v in d.values() if isinstance(v, dict)]
+        return inner[0] if len(inner) == 1 else d
+    return d
 
 
 def _json_slice(raw: str) -> str:

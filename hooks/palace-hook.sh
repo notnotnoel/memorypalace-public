@@ -6,7 +6,8 @@ SOCK="${PALACE_SOCK:-$HOME/.palace/run/palace.sock}"
 SPOOL="${PALACE_SPOOL:-$HOME/.palace/spool/claude-code.jsonl}"
 PAYLOAD=$(cat | tr -d '\n')
 [ -z "$PAYLOAD" ] && exit 0
-OUT=$(printf '%s' "$PAYLOAD" | curl -sf --unix-socket "$SOCK" --connect-timeout 0.1 --max-time 0.2 \
+WAIT=0.2; [ "$EVENT" = "SessionStart" ] && WAIT=2   # only the first hook waits for an answer: the brief
+OUT=$(printf '%s' "$PAYLOAD" | curl -sf --unix-socket "$SOCK" --connect-timeout 0.1 --max-time "$WAIT" \
   -H 'Content-Type: application/json' -H 'X-Palace-Agent: observer' -H 'X-Palace-Brief-As: claude-code-hook' \
   --data-binary @- "http://palace/v1/hook/claude-code" 2>/dev/null)
 RC=$?

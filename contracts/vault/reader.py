@@ -4,7 +4,7 @@ import sys
 from pathlib import Path
 
 RESTRICTED = {"local_only", "private", "work", "sealed"}
-KNOWN = {"retain", "record_written", "status_changed", "scope_added", "declassified", "outcome", "forgotten", "observed_batch"}
+KNOWN = {"retain", "record_written", "status_changed", "scope_added", "declassified", "moved", "outcome", "forgotten", "observed_batch"}
 
 
 def _front(text):
@@ -39,6 +39,8 @@ def read_vault(root, warn=print):
                                          rooms=sorted(ev["scope"]["rooms"]), status=m.get("status", "active"), sources=ev.get("sources", []))
         elif t == "status_changed" and ev["target"] in items:
             items[ev["target"]]["status"] = ev["status"]
+        elif t == "moved" and ev["target"] in items:
+            items[ev["target"]]["room"] = ev["room"]
         elif t == "scope_added" and ev["target"] in items:
             i = items[ev["target"]]
             i["flags"] = sorted(set(i["flags"]) | set(ev["add"]["flags"]))

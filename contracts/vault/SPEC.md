@@ -22,12 +22,13 @@ Readers must keep and skip unknown event types (minor versions), and fail only o
 
 | type | effect |
 |---|---|
-| retain | creates item `ulid` (kind = `rtype`, default `event`) with text from `bodies/<ulid>` |
+| retain | creates item `ulid` (kind = `rtype`, default `event`) with text from `bodies/<ulid>`; `meta` may hold `basis` and `key` |
 | record_written | creates item `ulid` (kind = `rtype`) from `records/<rtype>/<ulid>.md`; `sources` lists input ids |
 | status_changed | sets `status` of `target` (merges `meta`) |
+| moved | files `target` in another `room`; its scope stays |
 | scope_added | adds restrictions to `target` (`add`) |
 | declassified | replaces scope of `target` with `new_scope`; item is frozen |
-| outcome | `targets[]`, `result` used/helped/rejected |
+| outcome | `targets[]`, `result` used/helped/rejected/wrong |
 | forgotten | removes `targets[]` |
 | observed_batch | a session batch was spooled (`session`, `n`) |
 

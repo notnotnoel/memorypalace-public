@@ -28,9 +28,9 @@ DREAM_PROMPT = ("You are the Dreamer of a personal memory. From the numbered fac
 
 
 class Proposal(BaseModel):
-    kind: str = Field(pattern="^(belief|playbook)$")
-    statement: str = Field(min_length=8, max_length=400)
-    evidence: list[str] = Field(min_length=2)
+    kind: str = Field(pattern="^(belief|playbook)$", description="belief or playbook")
+    statement: str = Field(min_length=8, max_length=400, description="one sentence")
+    evidence: list[str] = Field(min_length=2, description="id of a fact from the list")
 
 
 class DreamOut(BaseModel):
@@ -82,8 +82,11 @@ def dream(P: Palace) -> int:
                   [row["id"]], f"rule:{row['id']}"):
             n += 1
     if not P.router.rules_only:
-        facts = _rows(P, "SELECT * FROM items WHERE kind IN ('fact','experience') AND status='active' ORDER BY recorded DESC LIMIT 40")
-        if len(facts) >= 4:
+        # one room at a time, and only rooms with news: facts from one subject support a belief, a mixed list does not
+        rooms = [r["room"] for r in _rows(P, "SELECT room, COUNT(*) n, MAX(recorded) t FROM items WHERE kind IN ('fact','experience') AND status='active' GROUP BY room HAVING n>=4 AND t>? ORDER BY t DESC LIMIT 5",
+                                          (P.clock() - 8 * 86400,))]
+        for rm in rooms:
+            facts = _rows(P, "SELECT * FROM items WHERE kind IN ('fact','experience') AND status='active' AND room=? ORDER BY recorded DESC LIMIT 40", (rm,))
             listing = "\n".join(f"[{f['id']}] {f['text'].strip()[:200]}" for f in facts)
             try:
                 out = P.router.structured(evalgate.active_prompt(P, "dreamer", DREAM_PROMPT), listing, DreamOut)
@@ -99,6 +102,22 @@ def dream(P: Palace) -> int:
                           ev, f"model:{pr.statement}"):
                     n += 1
     return n
+
+
+def dispute(P: Palace, p: Any, ids: list[str], note: str = "") -> None:
+    """An agent says these are wrong: hide them now, and ask the owner. The owner's own words are never hidden by an agent, only questioned."""
+    from palace.keeper.recall import basis_of
+    for i in ids:
+        (r,) = _rows(P, "SELECT * FROM items WHERE id=?", (i,)) or [None]
+        if r is None:
+            continue
+        sc, room = _union([r])
+        if basis_of(r) != "owner" and r["status"] in ("active", "stale"):
+            P.writer.submit(Op(lambda w, r=r, sc=sc: ([w.new_event("status_changed", target=r["id"], status="disputed", author=p.agent, scope=_sc(sc),
+                                                                   meta={"disputed_by": p.agent, "was": r["status"]})], {}, {}))).result(timeout=30)
+        _write(P, "review", f"{p.agent} says this is wrong{': ' + note.strip()[:200] if note.strip() else ''}. Retire it?\n- {r['text'].strip()[:300]}", sc, room, "proposed",
+               {"review": "wrong", "actions": [{"target": i, "status": "superseded", "meta": {"valid_to": P.clock()}}], "actions_no": [{"target": i, "status": "active"}], "impact": 4}, [i],
+               f"wrong:{i}:{r['version']}")
 
 
 # ------------------------------------------------------------ Curator
@@ -140,6 +159,7 @@ def curate(P: Palace) -> dict[str, int]:
             if _write(P, "review", f"These two facts may contradict each other. Mark the older one stale?\n- {a[0]['text'].strip()[:200]}\n- {b[0]['text'].strip()[:200]}", sc, room, "proposed",
                       {"review": "contradiction", "actions": [{"target": older["id"], "status": "stale"}], "impact": 3}, [a[0]["id"], b[0]["id"]], f"contra:{a[0]['id']}:{b[0]['id']}"):
                 out["contradictions"] += 1
+    out["changed"] = _changed_values(P, [f for f in facts if f["id"] not in {d["id"] for _, d in dupes}])
     # "Still true?" for fading but well-supported beliefs
     now = P.clock()
     from palace.core import attention
@@ -150,6 +170,30 @@ def curate(P: Palace) -> dict[str, int]:
                       {"review": "still_true", "target": b["id"], "actions_no": [{"target": b["id"], "status": "stale"}], "impact": 2}, [b["id"]], f"still:{b['id']}:{time.strftime('%Y-%m', time.gmtime(now))}"):
                 out["still_true"] += 1
     return out
+
+
+def _changed_values(P: Palace, facts: list[Any]) -> int:
+    """Two facts with the same words and another number: probably one value that changed. The owner says whether the older one ends."""
+    groups: dict[tuple[str, str], list[Any]] = {}
+    for f in facts:
+        shape = re.sub(r"\d[\d.,:/-]*", "#", _norm_keep(f["text"]))
+        if "#" in shape and len(shape.split()) >= 4:
+            groups.setdefault((shape, f["flags"] + "|" + f["rooms"]), []).append(f)
+    n = 0
+    for g in groups.values():
+        if len(g) != 2:  # three or more look like a list (one line per month), not one changing value
+            continue
+        old, new = sorted(g, key=lambda x: x["valid"] or x["recorded"])
+        sc, room = _union(g)
+        if _write(P, "review", f"Did this value change? The newer one stays.\n- Older: {old['text'].strip()[:200]}\n- Newer: {new['text'].strip()[:200]}", sc, room, "proposed",
+                  {"review": "changed", "actions": [{"target": old["id"], "status": "superseded", "meta": {"valid_to": new["valid"] or new["recorded"], "replaced_by": new["id"]}}], "impact": 3},
+                  [old["id"], new["id"]], f"changed:{old['id']}:{new['id']}"):
+            n += 1
+    return n
+
+
+def _norm_keep(t: str) -> str:
+    return re.sub(r"\s+", " ", t.lower()).strip(" .")
 
 
 # ------------------------------------------------------------ review queue ("Needs you")
@@ -181,7 +225,8 @@ def needs_you(P: Palace) -> dict[str, Any]:
     """Everything waiting on the owner, 'Needs you' first: proposals (5 a day), draft hand-offs, held messages, dead letters, failed drills."""
     from palace.keeper import bus
     drafts = [dict(r) for r in _rows(P, "SELECT id,title,room FROM items WHERE kind='handoff' AND status='draft'")]
-    return {"proposals": queue(P), "drafts": drafts, "held": bus.held(P), "dead": bus.dead_letters(P), "alerts": P.alerts()}
+    from palace.keeper import access
+    return {"access": access.view(P)["waiting"], "proposals": queue(P), "drafts": drafts, "held": bus.held(P), "dead": bus.dead_letters(P), "alerts": P.alerts()}
 
 
 def approve_draft(P: Palace, step: str | None, id_: str, approve: bool = True) -> dict[str, Any]:
@@ -203,8 +248,8 @@ def decide(P: Palace, step: str | None, id_: str, approve: bool) -> dict[str, An
     sc = {"flags": [x for x in r["flags"].split(",") if x], "rooms": [x for x in r["rooms"].split(",") if x]}
     evs: list[tuple[str, str, dict[str, Any]]] = []
     if r["kind"] == "review":
-        acts = meta.get("actions", []) if approve else meta.get("actions_no", []) if meta.get("review") == "still_true" else []
-        evs = [(a["target"], a["status"], {"by": "owner-review"}) for a in acts]
+        acts = meta.get("actions", []) if approve else meta.get("actions_no", [])
+        evs = [(a["target"], a["status"], {"by": "owner-review", **a.get("meta", {})}) for a in acts]
         if meta.get("review") == "still_true" and approve:
             P.attn.use([meta["target"]], "used", "review")
         evs.append((id_, "done" if approve else "dismissed", {}))
@@ -227,8 +272,8 @@ def decide(P: Palace, step: str | None, id_: str, approve: bool) -> dict[str, An
 # ------------------------------------------------------------ You-model, strengths, monthly report (private, local only)
 def you_model(P: Palace, month: str | None = None) -> str | None:
     month = month or time.strftime("%Y-%m", time.gmtime(P.clock()))
-    cards = _rows(P, "SELECT * FROM items WHERE kind='session_card' AND status IN ('active','superseded')")
-    mine = [c for c in cards if time.strftime("%Y-%m", time.gmtime(c["recorded"])) == month]
+    cards = _rows(P, "SELECT * FROM items WHERE kind='session_card' AND status='active'")
+    mine = [c for c in cards if time.strftime("%Y-%m", time.gmtime(c["valid"] or c["recorded"])) == month]
     commits = sum(len(re.findall(r"Commits: (?!none)(.+)", c["text"])) for c in mine)
     tests = sum(1 for c in mine if re.search(r"Tests: .*pass", c["text"]))
     done = _rows(P, "SELECT id FROM items WHERE kind='handoff' AND status IN ('claimed','done')")

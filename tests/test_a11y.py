@@ -13,7 +13,7 @@ from axe_playwright_python.sync_playwright import Axe  # noqa: E402
 from palace.server.app import create_app  # noqa: E402
 from tests.conftest import mk  # noqa: E402
 
-PAGES = ["/", "/review", "/bus", "/map", "/records", "/sessions", "/forget", "/import", "/drill"]
+PAGES = ["/", "/review", "/access", "/quality", "/bus", "/map", "/records", "/sessions", "/forget", "/import", "/drill"]
 TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]
 SPACING = "*{line-height:1.5!important;letter-spacing:.12em!important;word-spacing:.16em!important} p{margin-bottom:2em!important}"
 
