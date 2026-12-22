@@ -29,19 +29,19 @@ The store captured almost everything, but agents did not get enough of it back.
 
 ## The uplift
 
-Percentages are rounded to the nearest 10%. The question sets are small, so read them as a direction and not as an exact score.
+Results after the upgrade are rounded to the nearest 10%. Low results before it are given as an upper limit: <40% means that the exact result was below 40%. The question sets are small, so read them as a direction and not as an exact score.
 
 | Test | Before | After |
 |---|---|---|
-| Correct note in the first 3 results, headings that were **not** used to tune the search | 20% | **90%** |
-| Correct note in the first 3 results, headings of the kind used to tune it | 30% | **90%** |
+| Correct note in the first 3 results, headings that were **not** used to tune the search | <40% | **90%** |
+| Correct note in the first 3 results, headings of the kind used to tune it | <40% | **90%** |
 | Correct past session in the first 3 results | not in the normal search | **40%** |
-| Hand-written questions, agent with access to all open rooms | 40% | **80%** |
-| Hand-written questions, agent with access to two rooms | 40% | **50%** |
-| Start briefs with content | 20% | **100%** |
-| Blank, repeated or test records | 50% | **less than 1%** |
+| Hand-written questions, agent with access to all open rooms | <50% | **80%** |
+| Hand-written questions, agent with access to two rooms | <50% | **50%** |
+| Start briefs with content | <40% | **100%** |
+| Blank, repeated or test records | about 50% | **<1%** |
 | Session cards that record a result | not recorded | **60%** |
-| Median time for a search | **less than 10 ms** | less than 50 ms |
+| Median time for a search | **<10 ms** | <50 ms |
 
 The local model was also changed, from Llama 3.1 8B to Qwen3.5-9B. It is slower (about 20 s for a summary, not 10 to 15 s), but its summaries hold
 more names, numbers and results. Qwen was also tried on two engines, BaseRT 0.6.1 and oMLX 0.8.5.

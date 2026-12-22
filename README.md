@@ -18,14 +18,14 @@ many blank or repeated records, and start briefs were often empty.
 **Upgrades:** rank by relevance and not by age, notes split into parts, past sessions in search, a check before each save, a clean-up you
 can undo, approval of private topics with a 6-digit code, and a nightly test.
 
-**Uplift**, measured on one real store and rounded to the nearest 10%:
+**Uplift**, measured on one real store. Results after the upgrade are rounded to the nearest 10%. Low results before it are given as an upper limit (<):
 
 | Test | Before | After |
 |---|---|---|
-| Correct note in the first 3 results (headings not used for tuning) | 20% | **90%** |
-| Hand-written questions answered, agent with access to all open rooms | 40% | **80%** |
-| Start briefs with content | 20% | **100%** |
-| Blank, repeated or test records | 50% | **less than 1%** |
+| Correct note in the first 3 results (headings not used for tuning) | <40% | **90%** |
+| Hand-written questions answered, agent with access to all open rooms | <50% | **80%** |
+| Start briefs with content | <40% | **100%** |
+| Blank, repeated or test records | about 50% | **<1%** |
 
 All tests, the method and the limits: [docs/RESULTS.md](docs/RESULTS.md).
 
