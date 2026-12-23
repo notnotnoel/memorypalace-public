@@ -1,7 +1,6 @@
-{% extends "base.html" %}{% block title %}Forget{% endblock %}{% block h1 %}Forget{% endblock %}
+{% extends "base.html" %}{% import "ui.html" as ui with context %}{% block title %}Forget{% endblock %}{% block h1 %}Forget{% endblock %}
 {% block body %}
-<h2>Waiting to be forgotten</h2>
-{% if not pending %}<p>Nothing is pending. Open a record and choose “Forget…”.</p>{% endif %}
-{% for e in pending %}<div class="card"><p>{{ e.titles|join(", ") }}</p><p>Forgotten at <strong>{{ e.due_text }}</strong>. You can undo until then.</p>
-{% for i in e.ids %}<form method="post" action="/forget/undo"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="id" value="{{ i }}"><button class="secondary" type="submit">Undo</button></form>{% endfor %}</div>{% endfor %}
+{% if not pending %}<p class="empty">Nothing waits to be deleted.</p><p>To delete a memory, <a href="/records">find it</a>, open it and choose Forget.</p>{% endif %}
+{% for e in pending %}<div class="card"><p><strong>{{ e.titles|join(", ") }}</strong></p><p>It will be deleted at {{ e.due_text }}. You can undo until then.</p>
+{% for i in e.ids %}<form method="post" action="/forget/undo">{{ ui.token() }}<input type="hidden" name="id" value="{{ i }}"><button class="secondary" type="submit">Undo</button></form>{% endfor %}</div>{% endfor %}
 {% endblock %}

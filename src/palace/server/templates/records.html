@@ -1,8 +1,8 @@
-{% extends "base.html" %}{% block title %}Records{% endblock %}{% block h1 %}Records{% endblock %}
+{% extends "base.html" %}{% import "ui.html" as ui with context %}{% block title %}Find{% endblock %}{% block h1 %}Find a memory{% endblock %}
+{% block action %}<button type="button" class="secondary" popovertarget="add-memory">{{ ui.ico('add') }}Add a memory</button>{% endblock %}
 {% block body %}
-<form method="get" action="/records" role="search"><label for="q">Search</label><input id="q" name="q" value="{{ q }}"> <button type="submit">Search</button></form>
-<h2 id="list">{{ rows|length }} record(s)</h2>
-{% if not rows %}<p>No records found.</p>{% endif %}
-<ul class="plain">{% for r in rows %}<li class="card"><a href="/record/{{ r.id }}">{{ r.title or "(empty)" }}</a>
-<span class="tag">{{ r.kind }}</span> <span class="tag">{{ "open" if not r.flags else "restricted" }}</span> <span class="muted">{{ r.room }}</span></li>{% endfor %}</ul>
+<div class="card"><form method="get" action="/records" role="search" class="composer"><label class="sr" for="q">Search</label><input id="q" name="q" value="{{ q }}" placeholder="Search your memories"><button type="submit" class="send" aria-label="Search">{{ ui.ico('find') }}</button></form></div>
+<h2 id="list">{% if q %}{{ rows|length }} found{% else %}Newest{% endif %}</h2>
+{% if rows %}<div class="list">{% for r in rows %}{{ ui.memory(r) }}{% endfor %}</div>{% else %}<p class="empty">Nothing found. Try other words.</p>{% endif %}
+{{ ui.remember_sheet(rooms) }}
 {% endblock %}

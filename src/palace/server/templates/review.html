@@ -1,23 +1,16 @@
-{% extends "base.html" %}{% block title %}Needs you{% endblock %}{% block h1 %}Needs you{% endblock %}
+{% extends "base.html" %}{% import "ui.html" as ui with context %}{% block title %}Needs you{% endblock %}{% block h1 %}Needs you{% endblock %}
+{% macro decide(action, id, yes, no) %}<form method="post" action="{{ action }}" class="acts">{{ ui.token() }}<input type="hidden" name="id" value="{{ id }}"><button type="submit" name="approve" value="1">{{ yes }}</button> <button class="secondary" type="submit" name="approve" value="0">{{ no }}</button></form>{% endmacro %}
 {% block body %}
-{% set total = n.access|length + n.proposals|length + n.drafts|length + n.held|length + n.dead|length + n.alerts|length %}
-<p>{% if total == 0 %}Nothing needs you right now.{% else %}{{ total }} thing(s) need you. Five new suggestions at most appear each day.{% endif %}</p>
-{% for a in n.alerts %}<div class="card"><strong>Problem:</strong> {{ a }}</div>{% endfor %}
-{% if n.access %}<div class="card"><strong>{{ n.access|length }} agent request(s)</strong> to read personal data. <a href="/access">Decide</a></div>{% endif %}
-<h2 id="props">Suggestions ({{ n.proposals|length }})</h2>
-{% for p in n.proposals %}<div class="card">
-<p><span class="tag">{{ p.meta.review or p.kind }}</span> <a href="/record/{{ p.id }}">Details</a></p>
-<p>{{ p.text }}</p>
-<p class="muted">Based on {{ (p.meta.proposal.evidence if p.meta.proposal else [])|length }} record(s). Nothing changes until you choose.</p>
-<form method="post" action="/review/decide"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="id" value="{{ p.id }}">
-<button type="submit" name="approve" value="1">Yes, apply</button> <button class="secondary" type="submit" name="approve" value="0">No, dismiss</button></form></div>{% endfor %}
-<h2 id="drafts">Draft hand-offs ({{ n.drafts|length }})</h2>
-{% for d in n.drafts %}<div class="card"><p>{{ d.title }}</p><p class="muted">Room: {{ d.room }}. Written by the Observer from a session with work left over.</p>
-<form method="post" action="/review/draft"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="id" value="{{ d.id }}">
-<button type="submit" name="approve" value="1">Publish hand-off</button> <button class="secondary" type="submit" name="approve" value="0">Discard</button></form></div>{% endfor %}
-<h2 id="held">Held messages ({{ n.held|length }})</h2>
-{% for h in n.held %}<div class="card"><p>{{ h.title }}</p><p class="muted">Held: the recipient is not cleared to read it. Declassify what it carries, then release it.</p>
-<form method="post" action="/bus/release"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="id" value="{{ h.id }}"><button type="submit">Release</button></form></div>{% endfor %}
-<h2 id="dead">Dead letters ({{ n.dead|length }})</h2>
-{% for d in n.dead %}<div class="card">{{ d.title }} <span class="tag">stopped: too many hops</span></div>{% endfor %}
+{% if not (n.access or n.proposals or n.drafts or n.held or n.dead or n.alerts) %}<div class="card"><p><strong>Nothing needs you now.</strong></p><p class="muted">At most five new suggestions come each day.</p></div>{% endif %}
+{% for a in n.alerts %}<div class="card"><p><span class="tag warn">Problem</span></p><p>{{ a }}</p></div>{% endfor %}
+{% if n.access %}<div class="list"><a class="row" href="/access"><span class="grow"><b>{{ n.access|length }} request{{ '' if n.access|length == 1 else 's' }} for private data</b><small>An agent waits for your yes or no.</small></span>{{ ui.ico('go') }}</a></div>{% endif %}
+{% if n.proposals %}<h2 id="props">Suggestions ({{ n.proposals|length }})</h2>
+{% for p in n.proposals %}<div class="card"><p class="text">{{ p.text }}</p><p class="muted">{{ p.room }} · <a href="/record/{{ p.id }}">See why</a> · Nothing changes until you choose.</p>{{ decide('/review/decide', p.id, 'Yes', 'No') }}</div>{% endfor %}{% endif %}
+{% if n.drafts %}<h2 id="drafts">Work that was not finished ({{ n.drafts|length }})</h2>
+{% for d in n.drafts %}<div class="card"><p><strong>{{ d.title }}</strong></p><p class="muted">{{ d.room }} · Keep this note for the next agent?</p>{{ decide('/review/draft', d.id, 'Keep the note', 'Discard') }}</div>{% endfor %}{% endif %}
+{% if n.held %}<h2 id="held">Messages that wait ({{ n.held|length }})</h2>
+{% for h in n.held %}<div class="card"><p><strong>{{ h.title }}</strong></p><p class="muted">The agent that gets this message cannot read what is in it. <a href="/record/{{ h.id }}">Open it</a> and share it first. Then send it.</p>
+<form method="post" action="/bus/release" class="acts">{{ ui.token() }}<input type="hidden" name="id" value="{{ h.id }}"><button type="submit">Send</button></form></div>{% endfor %}{% endif %}
+{% if n.dead %}<h2 id="dead">Messages that were stopped ({{ n.dead|length }})</h2>
+<div class="list">{% for d in n.dead %}<div class="row"><span class="grow"><b>{{ d.title }}</b><small>It went between agents too many times.</small></span></div>{% endfor %}</div>{% endif %}
 {% endblock %}

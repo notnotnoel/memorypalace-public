@@ -409,3 +409,23 @@ def test_a_new_summary_is_on_the_project_page_at_once(P, cloud, clock, monkeypat
     monkeypatch.setattr(P.router, "structured", lambda *a, **k: sessions.SessionSummary(goal="Fix the parser", outcome="The parser works"))
     assert sessions.distill_model(P, "s1")
     assert "The parser works" in quality._rows(P, "SELECT text FROM items WHERE kind='page' AND status='active' AND room='R'")[0]["text"]
+
+
+def test_every_result_of_a_long_session_is_kept_and_personal_ones_are_not_in_the_open_card(P, cloud, tmp_path):
+    from palace.keeper.transcripts import transcript_events
+    (P.home / "config.toml").write_text('[folders]\n"/w" = "R"\n')
+    P.retain(cloud, "The parser uses a table.", room="R", rtype="fact")
+    say = lambda who, n, text: {"type": who, "sessionId": "L1", "cwd": "/w", "timestamp": f"2026-12-06T10:{n:02d}:00Z", "message": {"content": text if who == "user" else [{"type": "text", "text": text}]}}  # noqa: E731
+    f = tmp_path / "t.jsonl"
+    f.write_text("\n".join(json.dumps(x) for x in [
+        say("user", 0, "set the backups"), say("assistant", 1, "The heron agent now falls back to model Alpha when its limit is reached."),
+        say("user", 2, "and the pay"), say("assistant", 3, "Your salary of the heron job is in the sheet, and the sheet is up to date."),
+        say("user", 4, "draw the poster"), say("assistant", 5, "The poster is ready and it has three colours in total.")]))
+    sid, cwd, evs = transcript_events(f)
+    assert [e["hook_event_name"] for e in evs] == ["UserPromptSubmit", "Stop"] * 3
+    sessions.observe(P, obs(), sid, "claude-code", cwd, evs[-2:])                  # the newest part came first; the full transcript is read later
+    sessions.observe(P, obs(), sid, "claude-code", cwd, evs)
+    r = P.recall(cloud, "heron agent falls back to which model")
+    assert r["items"] and "model Alpha" in r["items"][0]["text"]
+    full = P.open(cloud, [r["items"][0]["id"]])["items"][0]["text"]
+    assert "Checkpoint: The poster is ready" in full and "salary" not in full

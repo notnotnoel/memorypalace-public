@@ -48,7 +48,7 @@ def read_raw(P: Palace, sid: str) -> list[dict[str, Any]]:
         return []
     with f.open("rb") as fh:
         txt = zstandard.ZstdDecompressor().stream_reader(fh, read_across_frames=True).read().decode()
-    return [json.loads(x) for x in txt.splitlines() if x]
+    return sorted((json.loads(x) for x in txt.splitlines() if x), key=lambda e: e["t"])  # a transcript read again adds older events after newer ones
 
 
 def read_meta(P: Palace, sid: str) -> dict[str, Any] | None:
@@ -186,6 +186,23 @@ def _facts(evs: list[dict[str, Any]]) -> dict[str, Any]:
                 prompts=prompts, dur=(max(ts) - min(ts)) if ts else 0, tokens=toks, model=model)
 
 
+def _earlier(P: Palace, evs: list[dict[str, Any]], last: str, room: int = 20000) -> list[str]:
+    """The closing words of each earlier request, newest first, so that a long session can be found by all its results. Not the ones on personal topics:
+    a session is opened or closed by its summary, and these lines are not in the summary."""
+    from palace.keeper import access
+    out, seen = [], {last}
+    for e in reversed(evs):
+        s = str(e.get("summary") or "").strip()
+        if len(s) < 40 or s in seen or access.personal(P, s):
+            continue
+        seen.add(s)
+        room -= len(s)
+        if room < 0:
+            break
+        out.append(f"\nEarlier result, {time.strftime('%Y-%m-%d', time.gmtime(e['t']))}: {s[:1500]}")
+    return out
+
+
 def distill(P: Palace, sid: str) -> str | None:
     """One card per session: rules first, plus the model's summary when there is one. Idempotent (derived ids); the older card is superseded."""
     meta, evs = read_meta(P, sid), read_raw(P, sid)
@@ -208,6 +225,7 @@ def distill(P: Palace, sid: str) -> str | None:
         lines.append("Errors: " + "; ".join(f["errors"][:5]))
     if summ:
         lines.append(f"Checkpoint: {summ[:1500]}")
+    lines += _earlier(P, evs, summ)
     if meta.get("claims"):
         lines.append("Claimed hand-offs: " + ", ".join(meta["claims"]))
     text = "\n".join(lines)

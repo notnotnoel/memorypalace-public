@@ -57,11 +57,11 @@ sh ops/install-service.sh
 ```
 
 It now starts by itself at every login. Open <http://127.0.0.1:7710> and sign in with the 6-digit code.
-The status "Degraded: model is off" is normal until you add a local model (step 8).
+The status "Working, but the helper model is off" is normal until you add a local model (step 8).
 
 ## 5. Connect your agents
 
-On the dashboard open **Connect**, type a name (for example `claude-code`), press **Add client**.
+On the dashboard press **Connect an agent**, type a name (for example `claude-code`), choose its rooms, press **Connect**.
 The page shows the command for each tool. For example:
 
 | Agent | Command |
@@ -95,7 +95,7 @@ The second answer should contain "blue pineapple". Then start your agent and ask
 ## 8. Optional extras
 
 - **Local AI model:** copy `ops/model.env.example` to `~/.palace/secrets/model.env` (make the `secrets` folder first),
-  fill it in, run `sh ops/install-service.sh` again.
+  fill it in, run `sh ops/install-service.sh` again. Later you can see and change the model on the dashboard: **Care**, **Helper model**.
 - **Bring in past Claude Code sessions** (last 62 days). Stop the service first, then start it again:
   ```sh
   sh ops/install-service.sh uninstall

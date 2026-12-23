@@ -180,8 +180,8 @@ def test_needs_you_page_shows_everything_and_acts(world):
     with TestClient(create_app(P, {"testserver"}), follow_redirects=False) as c:
         c.post("/login", content="code=" + pyotp.TOTP(P.gate.totp_secret()).now(), headers={"Content-Type": "application/x-www-form-urlencoded"})
         page = c.get("/review").text
-        assert "Held messages (1)" in page and "Nothing changes until you choose" in page or "Suggestions" in page
+        assert "Messages that wait (1)" in page
         tok = re.search(r'name="csrf" value="(\w+)"', page).group(1)
         r = c.post("/bus/release", content=f"id={held['task_id']}&csrf={tok}", headers={"Content-Type": "application/x-www-form-urlencoded"})
         assert "err=" in r.headers["location"]                                          # still cannot be read by the recipient
-        assert "Registered agents" in c.get("/bus").text
+        assert "Agents that use messages" in c.get("/bus").text

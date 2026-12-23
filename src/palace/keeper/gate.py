@@ -15,7 +15,7 @@ import pyotp
 from pyotp.totp import TOTP
 
 from palace.core.errors import PalaceError, forbidden
-from palace.core.scope import HttpToken, Passport, SocketPeer
+from palace.core.scope import Clearance, HttpToken, Passport, SocketPeer
 
 WRONG_MAX, WRONG_WAIT = 10, 300  # wrong codes before a wait, and the wait in seconds
 STEPUP_TTL = 15 * 60
@@ -62,6 +62,21 @@ class Gate:
             d[p.agent] = {"token_hash": _h(tok) if tok else None, "passport": p.model_dump(mode="json")}
             self._save(d)
         return tok
+
+    def change(self, step: str | None, agent: str, rooms: frozenset[str], read: bool) -> None:
+        """New rooms and access for a connected agent. Its key stays the same, so the agent does not have to connect again."""
+        self.require_stepup(step)
+        with self._lock:
+            d = self._load()
+            if agent not in d:
+                raise PalaceError("NOT_FOUND", "That agent is not connected.")
+            p = Passport.model_validate(d[agent]["passport"])
+            level = p.read if p.read.level == "restricted" else Clearance(level="open" if read else "none")
+            p = p.model_copy(update={"rooms": rooms, "read": level})
+            p.check(self.owner_uid)
+            d[agent]["passport"] = p.model_dump(mode="json")
+            self._save(d)
+        self.audit("owner", "agent_change", [])
 
     def revoke(self, agent: str) -> None:
         with self._lock:

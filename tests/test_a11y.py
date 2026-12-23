@@ -13,7 +13,7 @@ from axe_playwright_python.sync_playwright import Axe  # noqa: E402
 from palace.server.app import create_app  # noqa: E402
 from tests.conftest import mk  # noqa: E402
 
-PAGES = ["/", "/review", "/access", "/quality", "/bus", "/map", "/records", "/sessions", "/forget", "/import", "/drill"]
+PAGES = ["/", "/review", "/access", "/quality", "/bus", "/map", "/records", "/latest", "/classes", "/connect", "/sessions", "/forget", "/import", "/drill", "/model"]
 TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]
 SPACING = "*{line-height:1.5!important;letter-spacing:.12em!important;word-spacing:.16em!important} p{margin-bottom:2em!important}"
 
@@ -81,12 +81,12 @@ def test_keyboard_only_forget_and_declassify(site, page):
     assert page.locator("#status").get_attribute("role") == "status"
     page.goto(base + f"/declassify/{ids['priv']}")
     assert page.evaluate("document.activeElement.textContent.trim()") == "Cancel"
-    page.keyboard.press("Tab")                                                           # Cancel -> Declassify
-    assert page.evaluate("document.activeElement.textContent.trim()") == "Declassify"
+    page.keyboard.press("Tab")                                                           # Cancel -> Share
+    assert page.evaluate("document.activeElement.textContent.trim()") == "Share"
     page.select_option("#to", "public")
     page.keyboard.press("Enter")
     page.wait_for_url(base + f"/record/{ids['priv']}?*")
-    assert "Declassified" in page.inner_text("#status")
+    assert "Shared" in page.inner_text("#status")
     got = P.recall(mk("cloud"), "money")["items"]
     assert [i["kind"] for i in got] == ["event"], [(i["kind"], i["title"], i["band"]) for i in got]
 
@@ -103,19 +103,36 @@ def test_login_error_is_announced(site):
         b.close()
 
 
-def test_dark_theme_axe_clean_and_contrast_matrix(site):
+def test_sheets_are_clean_and_work_with_the_keyboard(site, page):
+    """The forms on the overview open in sheets: axe, first field in focus, Escape closes, focus comes back; and a full add with the keyboard."""
+    base = site[0]
+    for width in (320, 1280):
+        page.set_viewport_size({"width": width, "height": 800})
+        page.goto(base + "/")
+        for name in ("add-memory", "make-room", "connect-agent", "close-all", "back-up"):
+            page.focus(f"[popovertarget={name}].tile")
+            page.keyboard.press("Enter")
+            page.wait_for_selector(f"#{name}:popover-open")
+            page.wait_for_timeout(350)                                                   # the sheet has moved in: axe reads the final colours
+            res = Axe().run(page, options={"runOnly": {"type": "tag", "values": TAGS}})
+            assert res.violations_count == 0, f"{name} @ {width}: {res.generate_report()[:600]}"
+            assert page.evaluate(f"(e => e.scrollWidth <= e.clientWidth + 1)(document.getElementById('{name}'))"), f"{name} scrolls sideways at {width}"
+            page.keyboard.press("Escape")
+            assert page.evaluate("document.activeElement.getAttribute('popovertarget')") == name
+    page.focus("[popovertarget=make-room].tile")
+    page.keyboard.press("Enter")
+    page.keyboard.type("Projects/Website")
+    page.keyboard.press("Enter")
+    page.wait_for_url(lambda u: u.startswith(base + "/map?"))
+    assert "Projects/Website" in page.inner_text("#main")
+
+
+def test_light_look_only_and_contrast_matrix(site):
     from palace.server import theme
-    assert theme.failures(theme.LIGHT) == [] and theme.failures(theme.DARK) == []          # every token pair, both themes
+    assert theme.failures(theme.LIGHT) == []
     with pw.sync_playwright() as p:
         b = p.chromium.launch()
-        ctx = b.new_context(color_scheme="dark")
-        pg = ctx.new_page()
+        pg = b.new_context(color_scheme="dark").new_page()
         pg.goto(site[0] + "/login")
-        pg.fill("#code", pyotp.TOTP(site[2].gate.totp_secret()).now())
-        pg.keyboard.press("Enter")
-        pg.wait_for_url(site[0] + "/?*")
-        for path in ["/", "/review", "/records", "/bus"]:
-            pg.goto(site[0] + path)
-            res = Axe().run(pg, options={"runOnly": {"type": "tag", "values": TAGS}})
-            assert res.violations_count == 0, f"dark {path}: {res.generate_report()[:600]}"
+        assert pg.evaluate("getComputedStyle(document.body).backgroundColor") == "rgb(245, 245, 247)"      # Paper, also when the Mac is dark
         b.close()

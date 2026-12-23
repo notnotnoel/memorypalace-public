@@ -1,0 +1,43 @@
+{# Shared parts: icons, sheets, grouped lists and the forms that more than one page uses. #}
+{% set ICONS = {
+ 'x': '<path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/>', 'up': '<path d="M12 19V6M6.5 11.5L12 6l5.5 5.5"/>', 'go': '<path d="M9.5 6l6 6-6 6"/>',
+ 'add': '<path d="M12 5v14M5 12h14"/>', 'room': '<path d="M6 20V5.5A1.5 1.5 0 0 1 7.5 4h9A1.5 1.5 0 0 1 18 5.5V20M3.5 20h17M14.5 12v1"/>',
+ 'agent': '<path d="M9 3.5V8M15 3.5V8M6.5 8h11v3.5a5.5 5.5 0 0 1-11 0zM12 17v3.5"/>', 'tune': '<path d="M4 7h9M17.5 7H20M4 17h2.5M11 17h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/>',
+ 'yes': '<path d="M12 3.5l7 2.6v5.4c0 4.2-2.9 7.6-7 9-4.1-1.4-7-4.8-7-9V6.1zM8.8 12.2l2.4 2.4 4-4.6"/>', 'find': '<circle cx="10.5" cy="10.5" r="5.5"/><path d="M15 15l5 5"/>',
+ 'lock': '<rect x="5.5" y="10.5" width="13" height="9.5" rx="2.5"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/>', 'backup': '<path d="M7 18.5a4 4 0 0 1-.6-7.95A5.5 5.5 0 0 1 17 9.5a4.5 4.5 0 0 1 .5 8.97M12 20.5v-8M9 15l3-3 3 3"/>'} %}
+{% macro ico(n) %}<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">{{ ICONS[n]|safe }}</svg>{% endmacro %}
+
+{% macro sheet(id, title, note="") %}<div popover id="{{ id }}" class="sheet" role="dialog" aria-labelledby="{{ id }}-t">
+<div class="mhead"><b id="{{ id }}-t">{{ title }}</b><button type="button" class="iconbtn" popovertarget="{{ id }}" popovertargetaction="hide" aria-label="Close">{{ ico('x') }}</button></div>
+{% if note %}<p class="note">{{ note }}</p>{% endif %}{{ caller() }}</div>{% endmacro %}
+
+{% macro token() %}<input type="hidden" name="csrf" value="{{ csrf }}">{% endmacro %}
+
+{% macro who_field(id, first) %}<fieldset><legend>Who can read it?</legend><div class="list">
+{% for k in [first] + (who.keys()|reject('equalto', first)|list) %}<label class="row pick"><input type="radio" name="who" value="{{ k }}" {% if loop.first %}checked{% endif %}><span>{{ who[k] }}</span></label>{% endfor %}</div></fieldset>{% endmacro %}
+
+{% macro room_boxes(rooms, chosen=()) %}<fieldset><legend>Rooms it can use</legend><div class="list">
+<label class="row pick"><input type="checkbox" name="rooms" value="*" {% if '*' in chosen %}checked{% endif %}><span>All rooms, also new ones</span></label>
+{% for r in (rooms|map(attribute='room')|list + chosen|reject('equalto', '*')|list)|unique %}<label class="row pick"><input type="checkbox" name="rooms" value="{{ r }}" {% if r in chosen %}checked{% endif %}><span>{{ r }}</span></label>{% endfor %}</div></fieldset>{% endmacro %}
+
+{% macro access_field(id, level="open") %}<label for="{{ id }}">What it can do</label><select id="{{ id }}" name="access"><option value="read">Read and save</option><option value="write" {% if level == 'none' %}selected{% endif %}>Save only</option></select>{% endmacro %}
+
+{% macro remember_sheet(rooms) %}{% call sheet('add-memory', 'Add a memory', 'Write one fact, decision or preference. Your agents can use it later.') %}
+<form method="post" action="/remember">{{ token() }}
+<label for="m-text">Memory</label><textarea id="m-text" name="text" rows="4" required autofocus placeholder="We send the weekly report on Friday."></textarea>
+<label for="m-room">Room</label><select id="m-room" name="room"><option value="Unsorted">No room yet</option>{% for r in rooms if r.room != 'Unsorted' %}<option>{{ r.room }}</option>{% endfor %}</select>
+{{ who_field('m-who', 'private') }}<p class="end"><button type="submit">Save memory</button></p></form>{% endcall %}{% endmacro %}
+
+{% macro room_sheet() %}{% call sheet('make-room', 'Make a room', 'Use one room for each project. A name can have a group and a slash, such as Projects/Website.') %}
+<form method="post" action="/rooms">{{ token() }}
+<label for="r-name">Room name</label><input id="r-name" name="name" required maxlength="60" autofocus placeholder="Projects/Website" autocomplete="off">
+{{ who_field('r-who', 'room') }}<p class="end"><button type="submit">Make room</button></p></form>{% endcall %}{% endmacro %}
+
+{% macro connect_sheet(rooms) %}{% call sheet('connect-agent', 'Connect an agent', 'An agent is an AI tool, such as Claude Code. It never sees private memories unless you say yes.') %}
+<form method="post" action="/connect">{{ token() }}
+<label for="c-tool">Tool</label><select id="c-tool" name="tool">{% for k, label, cmd in presets %}<option value="{{ k }}">{{ label }}</option>{% endfor %}</select>
+<label for="c-name">Name</label><input id="c-name" name="name" required maxlength="40" autofocus placeholder="website-claude" autocomplete="off">
+{{ room_boxes(rooms) }}{{ access_field('c-access') }}<p class="end"><button type="submit">Connect</button></p></form>{% endcall %}{% endmacro %}
+
+{% macro memory(r) %}<a class="row" href="/record/{{ r.id }}"><span class="grow"><b>{{ r.title or "(no title)" }}</b><small>{{ r.kind|kind }} · {{ r.room }}{% if r.recorded %} · {{ r.recorded|int|timestamp }}{% endif %}</small></span>
+{% if r.status == "superseded" %}<span class="tag">Replaced</span>{% endif %}{% if r.flags %}<span class="tag">Private</span>{% endif %}{{ ico('go') }}</a>{% endmacro %}

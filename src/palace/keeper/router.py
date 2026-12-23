@@ -2,7 +2,10 @@
 from __future__ import annotations
 
 import json
+import os
+import re
 import time
+from pathlib import Path
 from typing import TYPE_CHECKING, Any, Protocol
 from urllib.parse import urlparse
 
@@ -57,6 +60,17 @@ class Omlx:
             return None
         return self.model
 
+    def models(self) -> list[str] | None:
+        """The names this server offers now; None when it does not answer."""
+        try:
+            return [m["id"] for m in httpx.get(f"{self.base}/models", headers=self.h, timeout=1.5).raise_for_status().json()["data"]]
+        except Exception:
+            return None
+
+    def ready(self) -> bool:
+        names = self.models()
+        return bool(names) and (not self.model or self.model in names)
+
     def chat(self, system: str, user: str, max_tokens: int = 800) -> str | None:
         m = self._model()
         if not m:
@@ -81,6 +95,35 @@ class Omlx:
             return None
 
 
+# Model servers that run on a Mac: name, address, and the file in `secrets/` that can hold the key.
+SERVERS = [("BaseRT", "http://127.0.0.1:8453/v1", "basert"), ("oMLX", "http://127.0.0.1:8000/v1", "omlx"),
+           ("LM Studio", "http://127.0.0.1:1234/v1", "lmstudio"), ("Ollama", "http://127.0.0.1:11434/v1", "ollama")]
+
+
+def servers() -> dict[str, str]:
+    """Address -> name. The address from the environment is there too, also when it is not a usual one."""
+    out = {url: name for name, url, _ in SERVERS}
+    env = os.environ.get("PALACE_OMLX_URL", "").rstrip("/")
+    return out if not env or env in out else {env: "Your model server", **out}
+
+
+def provider(home: Path, url: str, model: str | None) -> Omlx:
+    env = url == os.environ.get("PALACE_OMLX_URL", "").rstrip("/")
+    f = home / "secrets" / f"{next((k for _, u, k in SERVERS if u == url), '-')}.env"
+    key = re.search(r"^\s*(?:export\s+)?\w*API_KEY=['\"]?([^'\"\s]+)", f.read_text(), re.M) if f.exists() else None
+    return Omlx(url, model, os.environ.get("PALACE_EMBED_MODEL") if env else None, (os.environ.get("OMLX_API_KEY") if env else None) or (key.group(1) if key else None))
+
+
+def chosen(home: Path) -> Omlx | None:
+    """The model the owner chose on the dashboard; without a choice, the one from the environment."""
+    f = home / "model.json"
+    if f.exists():
+        d = json.loads(f.read_text())
+        return provider(home, d["url"], d["model"])
+    env = os.environ.get("PALACE_OMLX_URL", "").rstrip("/")
+    return provider(home, env, os.environ.get("PALACE_MODEL")) if env else None
+
+
 class Router:
     """Hands out structured results; validates with Pydantic; one repair retry, then gives up (job parks)."""
 
@@ -92,6 +135,14 @@ class Router:
     @property
     def rules_only(self) -> bool:
         return isinstance(self.p, RulesOnly)
+
+    def ready(self) -> bool:
+        """True when the model can answer now."""
+        return not self.rules_only and getattr(self.p, "ready", lambda: True)()
+
+    def chat(self, system: str, user: str, max_tokens: int = 500) -> str | None:
+        with self._sem:
+            return self.p.chat(system, user, max_tokens)
 
     @property
     def embeds(self) -> bool:

@@ -28,6 +28,10 @@ def transcript_events(path: Path) -> tuple[str | None, str | None, list[dict[str
         t = _ts(d.get("timestamp"))
         msg = d.get("message") or {}
         content = msg.get("content")
+        asked = isinstance(content, str) or any(isinstance(b, dict) and b.get("type") == "text" for b in content or [])
+        if d.get("type") == "user" and asked and last_text:  # a new request: the words before it closed the last one. Without this only the newest reply of a long session is kept
+            out.append({"hook_event_name": "Stop", "summary": last_text[:1500], "t": last_t, "session_id": sid})
+            last_text = ""
         if d.get("type") == "user" and isinstance(content, str):
             out.append({"hook_event_name": "UserPromptSubmit", "prompt": content, "t": t, "session_id": sid})
         for blk in content if isinstance(content, list) else []:

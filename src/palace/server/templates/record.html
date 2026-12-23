@@ -1,12 +1,22 @@
-{% extends "base.html" %}{% block title %}{{ r.title }}{% endblock %}{% block h1 %}{{ r.title or "Record" }}{% endblock %}
+{% extends "base.html" %}{% import "ui.html" as ui with context %}{% block title %}{{ r.title or "Memory" }}{% endblock %}{% block h1 %}{{ r.title or "Memory" }}{% endblock %}
+{% block lede %}{{ r.kind|kind }} · {{ r.recorded|int|timestamp }}{% endblock %}
 {% block body %}
-<p><span class="tag">{{ r.kind }}</span> <span class="tag">{{ r.scope_words }}</span> <span class="tag">Status: {{ r.status }}</span> <span class="tag">Attention: {{ r.band }} ({{ r.attention }})</span></p>
-<p class="muted">Room: {{ r.room }} · written by {{ r.author }}</p>
-<div class="card"><pre style="white-space:pre-wrap;font:inherit;margin:0">{{ r.text }}</pre></div>
-<details><summary>Evidence ({{ r.sources_v|length }} source(s), {{ r.derived|length }} derived)</summary>
-<h2>Built from</h2>{% if r.sources_v %}<ul>{% for s in r.sources_v %}<li><a href="/record/{{ s.id }}">{{ s.title }}</a></li>{% endfor %}</ul>{% else %}<p>This is original, not derived.</p>{% endif %}
-<h2>Used to build</h2>{% if r.derived %}<ul>{% for s in r.derived %}<li><a href="/record/{{ s.id }}">{{ s.title }}</a></li>{% endfor %}</ul>{% else %}<p>Nothing.</p>{% endif %}
-<h2>Outcomes</h2><p>{% for k, v in r.outcomes.items() %}{{ k }}: {{ v }}. {% else %}None reported.{% endfor %}</p></details>
-<p><a class="btn secondary" href="/declassify/{{ r.id }}" {% if not r.flags %}aria-disabled="true"{% endif %}>Declassify…</a>
-<a class="btn secondary" href="/forget/confirm/{{ r.id }}">Forget…</a></p>
+<div class="card"><p class="text">{{ r.text }}</p></div>
+<div class="list"><div class="row"><span class="grow"><b>Who can read it</b></span><span class="val">{{ r.scope_words }}</span></div>
+<div class="row"><span class="grow"><b>Room</b></span><span class="val">{{ r.room }}</span></div>
+<div class="row"><span class="grow"><b>Saved by</b></span><span class="val">{{ "You" if r.author == "owner" else r.author }}</span></div>
+<div class="row"><span class="grow"><b>State</b></span><span class="val">{{ r.status|status }}</span></div></div>
+<div class="acts">{% if r.flags %}<a class="btn secondary" href="/declassify/{{ r.id }}">Share with agents</a>
+{% else %}<button type="button" class="secondary" popovertarget="make-private">Make private</button>{% endif %}
+<button type="button" class="secondary" popovertarget="move">Move to a room</button>
+<a class="btn secondary" href="/forget/confirm/{{ r.id }}">Forget</a></div>
+<h2>Where it comes from</h2>
+{% if r.sources_v %}<div class="list">{% for s in r.sources_v %}<a class="row" href="/record/{{ s.id }}"><span class="grow">{{ s.title }}</span>{{ ui.ico('go') }}</a>{% endfor %}</div>{% else %}<p class="empty">It was saved directly. It was not made from other memories.</p>{% endif %}
+{% if r.derived %}<h2>Memories made from it</h2><div class="list">{% for s in r.derived %}<a class="row" href="/record/{{ s.id }}"><span class="grow">{{ s.title }}</span>{{ ui.ico('go') }}</a>{% endfor %}</div>{% endif %}
+{% if r.outcomes %}<h2>What agents said about it</h2><div class="list">{% for k, v in r.outcomes.items() %}<div class="row"><span class="grow">{{ k|capitalize }}</span><span class="val">{{ v }}</span></div>{% endfor %}</div>{% endif %}
+{% call ui.sheet('make-private', 'Make it private?', 'Agents cannot read it any more. This also closes all that was made from it. For a session summary, it closes the full session.') %}
+<form method="post" action="/record/{{ r.id }}">{{ ui.token() }}<p class="end"><button type="submit" name="do" value="lock">Make private</button></p></form>{% endcall %}
+{% call ui.sheet('move', 'Move to a room', 'Who can read this memory does not change.') %}
+<form method="post" action="/record/{{ r.id }}">{{ ui.token() }}<label for="room">Room</label><select id="room" name="room" autofocus>{% for m in rooms %}<option {% if m.room == r.room %}selected{% endif %}>{{ m.room }}</option>{% endfor %}</select>
+<p class="end"><button type="submit" name="do" value="move">Move</button></p></form>{% endcall %}
 {% endblock %}

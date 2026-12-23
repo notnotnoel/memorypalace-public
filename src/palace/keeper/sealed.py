@@ -22,15 +22,15 @@ OWNER_DIR = Path.home() / ".palace-owner"  # NOT inside the vault or the daemon'
 SEALED = Restrictions(flags=frozenset({"sealed", "private", "local_only"}))
 
 
-def keygen(dir_: Path = OWNER_DIR) -> str:
+def keygen(dir_: Path = OWNER_DIR, name: str = "age") -> str:
     dir_.mkdir(parents=True, exist_ok=True, mode=0o700)
-    idf = dir_ / "age-identity.txt"
+    idf = dir_ / f"{name}-identity.txt"
     if not idf.exists():
         ident = _age.x25519.Identity.generate()
         idf.write_text(str(ident))
         idf.chmod(0o600)
-        (dir_ / "age-recipient.txt").write_text(str(ident.to_public()))
-    return (dir_ / "age-recipient.txt").read_text().strip()
+        (dir_ / f"{name}-recipient.txt").write_text(str(ident.to_public()))
+    return (dir_ / f"{name}-recipient.txt").read_text().strip()
 
 
 def encrypt(title: str, text: str, recipient: str) -> str:

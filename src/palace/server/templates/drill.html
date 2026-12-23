@@ -1,5 +1,9 @@
-{% extends "base.html" %}{% block title %}Restore drill{% endblock %}{% block h1 %}Restore drill{% endblock %}
+{% extends "base.html" %}{% import "ui.html" as ui with context %}{% block title %}Backups{% endblock %}{% block h1 %}Backups{% endblock %}
 {% block body %}
-{% if d %}<div class="card"><p><strong>Last drill: {{ "Passed" if d.ok else "FAILED" }}</strong> at {{ d.when }}</p><p>{{ d.detail }}</p></div>
-{% else %}<p>No restore drill has been run yet. Run <code>palace drill</code> after your first backup.</p>{% endif %}
+<div class="list"><div class="row"><span class="grow"><b>Last backup</b></span><span class="val">{{ last|iso }}</span></div>
+<div class="row"><span class="grow"><b>Last check</b>{% if d and not d.ok %}<small>{{ d.detail }}</small>{% endif %}</span>{% if d %}<span class="val">{{ d.when|iso }}</span><span class="tag {{ 'ok' if d.ok else 'warn' }}">{{ "Passed" if d.ok else "Failed" }}</span>{% else %}<span class="val">never</span>{% endif %}</div>
+<div class="row"><span class="grow"><b>Folder</b></span><span class="val">{{ folder.name if folder else "not set" }}</span></div>
+<div class="row"><span class="grow"><b>Encrypted</b>{% if locked %}<small>You need your backup key to open a backup. Keep it in your password app.</small>{% endif %}</span><span class="val">{{ "Yes" if locked else "No" }}</span></div></div>
+{% if folder %}<form method="post" action="/drill" class="acts">{{ ui.token() }}<button type="submit" name="do" value="backup">Back up now</button> <button class="secondary" type="submit" name="do" value="check">Back up and check</button></form>
+<p class="muted">Each one can take a minute.</p>{% else %}<p class="muted">Set a backup folder first. Ask your agent to do this.</p>{% endif %}
 {% endblock %}

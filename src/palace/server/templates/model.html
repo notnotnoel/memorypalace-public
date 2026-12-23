@@ -1,0 +1,11 @@
+{% extends "base.html" %}{% import "ui.html" as ui with context %}{% block title %}Helper model{% endblock %}{% block h1 %}Helper model{% endblock %}
+{% block body %}
+<div class="list"><div class="row"><span class="dot {{ '' if ready else 'bad' }}"></span><span class="grow"><b>{{ model.split('/')[-1] if model != 'rules-only' else 'No model' }}</b><small>{% for s in servers if s.now %}{{ s.name }}{% endfor %}</small></span><span class="tag {{ 'ok' if ready else 'warn' }}">{{ 'Ready' if ready else 'Inactive' }}</span></div></div>
+{% if not ready %}<p class="muted">The app that runs the model is off, or it does not have this model now. Your memories are safe, and search works.</p>{% endif %}
+<form method="post" action="/model">{{ ui.token() }}
+{% for s in servers if s.models %}<fieldset><legend>{{ s.name }}</legend><div class="list">
+{% for m in s.models %}<label class="row pick"><input type="radio" name="model" value="{{ s.url }} {{ m }}" required {% if m == s.now %}checked{% endif %}><span>{{ m }}</span></label>{% endfor %}</div></fieldset>{% endfor %}
+{% if servers|selectattr('models')|list %}<p class="end"><button type="submit">Use this model</button></p>{% endif %}</form>
+<h2>Off now</h2><div class="list">{% for s in servers if not s.models %}<div class="row"><span class="grow"><b>{{ s.name }}</b><small>{{ s.url }}</small></span><span class="tag">Off</span></div>{% endfor %}</div>
+<p class="muted">To use a model from another app, start that app, get the model there, and open this page again. The model is tested before it is saved. Two model apps at the same time can fill the memory of your Mac.</p>
+{% endblock %}

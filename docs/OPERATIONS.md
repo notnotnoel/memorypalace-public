@@ -6,6 +6,10 @@ Commands that change the store directly need the service stopped (`sh ops/instal
 then `sh ops/install-service.sh`). Commands marked `--code` need a 6-digit code from your authenticator app.
 The advanced features below are covered by automated tests but have had little real-world use.
 
+- **Overview:** buttons for the main jobs (add or find a memory, make a room, connect an agent, change its access, answer
+  requests, close private data, back up) and a chat with the helper model. The chat reads all your memories, also private ones,
+  uses only the local model, and is not saved. It shows "Inactive" when the model does not answer.
+- **Rooms:** a room holds one project. **Memories**, **Rooms**, **Make a room**: choose who can read it, then give agents the room under **Agents**.
 - **Needs you (review queue):** dashboard `/review`. The daemon proposes, you decide.
 - **Access to private records:** agents may ask for one private topic (`palace_request_access`). The agent
   gives you a link (`/approve/ID`); type your 6-digit code there: one agent, one topic, 24 hours; family, health and money for
@@ -18,7 +22,10 @@ The advanced features below are covered by automated tests but have had little r
   deleted for good. `[shelf]` with `keep_days = 0` in `config.toml` stops that.
 - **Repair older records:** `palace repair --dry-run`, `palace repair`, `palace repair --undo RUN`. `palace clear-shelf --dry-run`
   shows what the clean-up would delete. `palace lock ID` makes a record private (for a session card, the whole session).
-- **Choose the local model:** set `PALACE_MODEL` in `~/.palace/secrets/model.env`. If it is not set, the first model of the server is used.
+- **Helper model:** dashboard `/model` shows if the model works and lists the models of BaseRT, oMLX, LM Studio and Ollama on this
+  computer. A model must answer a test before it is saved (in `~/.palace/model.json`; delete this file and restart to go back to the settings below).
+  If an app needs a key, put `API_KEY=...` in `~/.palace/secrets/` in `basert.env`, `omlx.env`, `lmstudio.env` or `ollama.env`.
+- **Choose the local model in the settings:** set `PALACE_MODEL` in `~/.palace/secrets/model.env`. If it is not set, the first model of the server is used.
   Any server with the OpenAI API works (`PALACE_OMLX_URL`, for example oMLX or BaseRT). On a Mac mini with 24 GB, Qwen3.5-9B at 4 bits gave
   the best session summaries for its size; larger models were slower and not better.
 - **Import notes (Obsidian or a Markdown folder):** write a scope map, for example

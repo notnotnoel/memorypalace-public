@@ -1,10 +1,9 @@
-{% extends "base.html" %}{% block title %}Sessions{% endblock %}{% block h1 %}Sessions and hand-offs{% endblock %}
+{% extends "base.html" %}{% import "ui.html" as ui with context %}{% block title %}Sessions{% endblock %}{% block h1 %}Sessions{% endblock %}
 {% block body %}
-<h2>Hand-offs</h2>
-{% if not v.handoffs %}<p>No hand-offs yet.</p>{% endif %}
-<ul class="plain">{% for h in v.handoffs %}<li class="card"><a href="/record/{{ h.id }}">{{ h.title }}</a> <span class="tag">{{ h.status }}</span> <span class="muted">to {{ h.meta.to }} · {{ h.room }}</span>
-{% if h.status == "held" %}<p class="muted">Held: the recipient cannot read this level. Declassify it from its record page to release it.</p>{% endif %}</li>{% endfor %}</ul>
-<h2>Recent sessions</h2>
-{% if not v.cards %}<p>No sessions captured yet. Run <code>palace install-harness claude-code --dry-run</code>.</p>{% endif %}
-<ul class="plain">{% for c in v.cards %}<li class="card"><a href="/record/{{ c.id }}">{{ c.title }}</a> <span class="muted">{{ c.room }}</span></li>{% endfor %}</ul>
+<h2>Notes for the next session</h2>
+{% if v.handoffs %}<div class="list">{% for h in v.handoffs %}<a class="row" href="/record/{{ h.id }}"><span class="grow"><b>{{ h.title }}</b><small>For {{ "any agent" if h.meta.to == "any" else h.meta.to }} · {{ h.room }}{% if h.status == "held" %} · The agent cannot read it. Open it and share it.{% endif %}</small></span><span class="tag">{{ {"open": "Open", "claimed": "Taken", "done": "Done", "held": "Waits", "draft": "Waits for you", "expired": "Ended"}.get(h.status, h.status|status) }}</span></a>{% endfor %}</div>
+{% else %}<p class="empty">No notes yet.</p>{% endif %}
+<h2>Past sessions</h2>
+{% if v.cards %}<div class="list">{% for c in v.cards %}<a class="row" href="/record/{{ c.id }}"><span class="grow"><b>{{ c.title }}</b><small>{{ c.room }} · {{ c.recorded|int|timestamp }}</small></span>{{ ui.ico('go') }}</a>{% endfor %}</div>
+{% else %}<p class="empty">No sessions are saved yet.</p>{% endif %}
 {% endblock %}

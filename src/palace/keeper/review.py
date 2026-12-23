@@ -13,6 +13,7 @@ from palace.core.ids import derived_ulid, sha256
 from palace.core.scope import Restrictions
 from palace.keeper import evalgate
 from palace.keeper.recall import restr
+from palace.store import db
 from palace.store.vault import Vault
 from palace.store.writer import Op, Writer
 
@@ -224,7 +225,7 @@ def queue(P: Palace, limit: int = DAILY_CAP) -> list[dict[str, Any]]:
 def needs_you(P: Palace) -> dict[str, Any]:
     """Everything waiting on the owner, 'Needs you' first: proposals (5 a day), draft hand-offs, held messages, dead letters, failed drills."""
     from palace.keeper import bus
-    drafts = [dict(r) for r in _rows(P, "SELECT id,title,room FROM items WHERE kind='handoff' AND status='draft'")]
+    drafts = [{"id": r["id"], "room": r["room"], "title": db.name_of(r)} for r in _rows(P, "SELECT id,kind,text,title,room FROM items WHERE kind='handoff' AND status='draft'")]
     from palace.keeper import access
     return {"access": access.view(P)["waiting"], "proposals": queue(P), "drafts": drafts, "held": bus.held(P), "dead": bus.dead_letters(P), "alerts": P.alerts()}
 

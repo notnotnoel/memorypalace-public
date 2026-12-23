@@ -1,12 +1,12 @@
-{% extends "base.html" %}{% block title %}Approve{% endblock %}{% block h1 %}Approve access{% endblock %}
+{% extends "base.html" %}{% block title %}Approve{% endblock %}{% block h1 %}An agent asks for private data{% endblock %}
 {% block body %}
-{% if a %}<div class="card"><p><strong>{{ a.agent }}</strong> asks for <strong>{{ a.topic }}</strong>, {{ "for one use" if a.once else "for 24 hours" }}.</p>
+{% if a %}<div class="card"><p><strong>{{ a.agent }}</strong> asks to read <strong>{{ a.topic }}</strong>, {{ "one time" if a.once else "for 24 hours" }}.</p>
 <p>{{ a.reason }}</p>
 <form method="post" action="/approve/{{ a.id }}">
 <label for="code">6-digit code from your authenticator app</label>
 <input id="code" name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9 ]*" required autofocus>
-<p><button type="submit" name="do" value="approve">Allow {{ a.topic }} for {{ a.agent }}</button> <button class="secondary" type="submit" name="do" value="refuse">Refuse</button></p>
+<p class="acts"><button type="submit" name="do" value="approve">Allow {{ a.topic }} for {{ a.agent }}</button> <button class="secondary" type="submit" name="do" value="refuse">Refuse</button></p>
 </form></div>
 {% elif not msg %}<p class="muted">This request is closed or does not exist.</p>{% endif %}
-<p><a href="/access">All requests and what was shared</a></p>
+<p><a href="/access">See all requests</a></p>
 {% endblock %}

@@ -28,12 +28,20 @@ _SENSITIVE = (
 _SECRET_WORDS = re.compile(r"\b(passwords?|passcodes?|passphrase|private key|recovery codes?|seed phrase|api key|passport (?:no|number)|NRIC|FIN number)\b|\[REDACTED\]", re.I)
 
 
+def _never(P: Palace, text: str) -> bool:
+    employer = [t.lower() for t in P.config().get("never_share", {}).get("terms", [])]
+    return bool(_SECRET_WORDS.search(text)) or scrub.redact_secrets(text) != text or any(t in text.lower() for t in employer)
+
+
+def personal(P: Palace, text: str) -> bool:
+    return _never(P, text) or any(rx.search(text) for _, rx in _SENSITIVE)
+
+
 def topics_of(P: Palace, c: sqlite3.Connection, row: sqlite3.Row, depth: int = 3) -> frozenset[str] | None:
     """Every topic that must be open before this record may be shared. None = never shared."""
     flags = set(filter(None, row["flags"].split(",")))
     text = f"{row['title']}\n{row['text']}\n{row['source_id'] or ''}"
-    employer = [t.lower() for t in P.config().get("never_share", {}).get("terms", [])]
-    if not flags <= PRIVATE.flags or _SECRET_WORDS.search(text) or scrub.redact_secrets(text) != text or any(t in text.lower() for t in employer):
+    if not flags <= PRIVATE.flags or _never(P, text):
         return None
     room = row["room"].split("/")[-1]
     if room == "Unsorted" and row["session"]:  # the work folder says more than "Unsorted"

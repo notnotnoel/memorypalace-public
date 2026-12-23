@@ -1,6 +1,8 @@
-{% extends "base.html" %}{% block title %}Map{% endblock %}{% block h1 %}Map{% endblock %}
+{% extends "base.html" %}{% import "ui.html" as ui with context %}{% block title %}Rooms{% endblock %}{% block h1 %}Rooms{% endblock %}
+{% block action %}<button type="button" popovertarget="make-room">{{ ui.ico('add') }}Make a room</button>{% endblock %}
 {% block body %}
-{% if not m.rooms %}<p>Nothing here yet. Save something from an agent, or run an import.</p>{% endif %}
-<ul class="plain">{% for r in m.rooms %}<li class="card"><a href="/records?room={{ r.room|urlencode }}"><strong>{{ r.room }}</strong></a>
-<span class="muted"> · {{ r.records }} records · about {{ r.tokens }} tokens</span></li>{% endfor %}</ul>
+{% if rooms %}<div class="list">{% for r in rooms %}<a class="row" href="/latest?room={{ r.room|urlencode }}"><span class="grow"><b>{{ r.room }}</b><small>New memories: {{ who[r.who]|lower }}</small></span><span class="val">{{ "{:,}".format(r.records) }}</span>{{ ui.ico('go') }}</a>{% endfor %}</div>
+<p class="muted">The number shows how many memories are in the room. To choose which agents can use a room, open <a href="/connect">Agents</a>.</p>
+{% else %}<p class="empty">No rooms yet. Make one for your first project.</p>{% endif %}
+{{ ui.room_sheet() }}
 {% endblock %}

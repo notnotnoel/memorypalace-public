@@ -129,6 +129,13 @@ def body_of(text: str) -> str:
     return b if b.strip() else text
 
 
+def name_of(row: Any) -> str:
+    """The title for a person. A hand-off is stored as JSON: its goal is its title."""
+    if row["kind"] == "handoff" and row["text"].startswith("{"):
+        return str(json.loads(row["text"]).get("goal") or row["title"])
+    return row["title"]
+
+
 def title_of(text: str, source_id: str | None = None) -> str:
     """A note is called what its file is called; anything else by its first line."""
     m = re.search(r"([^/]+)\.md(?:#\d+)?$", source_id or "")

@@ -2,15 +2,16 @@
 from __future__ import annotations
 
 import json
+import re
 import time
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 from palace.core import attention
-from palace.core.errors import forbidden, invalid, not_found
+from palace.core.errors import PalaceError, forbidden, invalid, not_found
 from palace.core.ids import sha256
-from palace.core.scope import Restrictions
-from palace.keeper import attn, sessions
+from palace.core.scope import Clearance, Restrictions, named_scope
+from palace.keeper import attn, router, sessions
 from palace.store import db
 from palace.store.vault import Vault
 from palace.store.writer import Op, Writer
@@ -250,6 +251,54 @@ def owner_passport():
                     read=Clearance(level="restricted", flags=fl), write_floor=Restrictions(flags=fl))
 
 
+# ------------------------------------------------------------------ rooms, and memories that the owner writes
+WHO = {"room": "shared", "all": "public", "private": "private"}  # the owner's words -> scope names
+ROOM_NAME = re.compile(r"[\w&][\w &-]*(/[\w&][\w &-]*)?")  # no dots and one slash at most: the name is also a file path
+
+
+def _who(r: Restrictions) -> str:
+    return "private" if r.flags else "room" if r.rooms else "all"
+
+
+def rooms(P: Palace) -> list[dict[str, Any]]:
+    """Every room with its number of memories and who reads new ones; also rooms that are still empty."""
+    with P.pools.full().conn() as c:
+        n = {r["room"]: r["n"] for r in c.execute("SELECT room, COUNT(*) n FROM items WHERE status IN ('active','stale') GROUP BY room")}
+    for f in (P.vault.root / "charters").glob("**/*.md"):
+        try:
+            n.setdefault(Vault.load_record(f.read_text())[0]["room"], 0)
+        except (ValueError, KeyError):  # not a rule file: P.charter skips it too
+            continue
+    return [{"room": r, "records": k, "who": _who(P.charter(r)[0])} for r, k in sorted(n.items()) if r]
+
+
+def make_room(P: Palace, step: str | None, name: str, who: str) -> str:
+    """A room is its rule file: without one, each connected agent can read what is saved there."""
+    P.gate.require_stepup(step)
+    name = re.sub(r"\s+", " ", name).strip()
+    if len(name) > 60 or not ROOM_NAME.fullmatch(name):
+        raise invalid("Use letters, numbers, spaces and - in a room name, with one / at most. Example: Projects/Website.")
+    if who not in WHO:
+        raise invalid("Choose who can read the room.")
+    if name.casefold() in {r["room"].casefold() for r in rooms(P)}:  # macOS file names ignore case
+        raise invalid(f"The room “{name}” is already there.")
+    sc = named_scope(WHO[who], name)
+    P.vault.write_atomic(f"charters/{name}.md", Vault.dump_record({"room": name, "scope": {"flags": sorted(sc.flags), "rooms": sorted(sc.rooms)}}, "Made by the owner on the dashboard.\n"))
+    P.gate.audit("owner", "make_room", [])
+    return name
+
+
+def remember(P: Palace, step: str | None, text: str, room: str, who: str) -> dict[str, Any]:
+    """The owner saves a memory. The room's own rule still applies and can only make it more closed."""
+    P.gate.require_stepup(step)
+    if who not in WHO:
+        raise invalid("Choose who can read this memory.")
+    if room not in {"Unsorted", *(r["room"] for r in rooms(P))}:
+        raise invalid("That room does not exist.")
+    p = owner_passport().model_copy(update={"read": Clearance(), "write_floor": Restrictions()})  # the owner chooses the scope
+    return P.retain(p, text, room=room, scope=named_scope(WHO[who], room), rtype="fact", basis="owner")
+
+
 def list_records(P: Palace, q: str = "", limit: int = 50) -> list[dict[str, Any]]:
     with P.pools.full().conn() as c:
         if q.strip():
@@ -259,7 +308,17 @@ def list_records(P: Palace, q: str = "", limit: int = 50) -> list[dict[str, Any]
             rows = [c.execute("SELECT * FROM items WHERE id=?", (i,)).fetchone() for i in ids]
         else:
             rows = c.execute("SELECT * FROM items WHERE kind NOT IN ('observation') ORDER BY recorded DESC LIMIT ?", (limit,)).fetchall()
-        return [{k: r[k] for k in ("id", "kind", "room", "status", "title", "flags", "author", "recorded")} for r in rows if r]
+        return [{**{k: r[k] for k in ("id", "kind", "room", "status", "flags", "author", "recorded")}, "title": db.name_of(r)} for r in rows if r]
+
+
+def _plain(r: Any) -> str:
+    """A hand-off as text with headings, not as JSON."""
+    if r["kind"] != "handoff" or not r["text"].startswith("{"):
+        return r["text"]
+    d = json.loads(r["text"])
+    parts = [("Goal", [d.get("goal")]), ("Done", d.get("done")), ("Still to do", d.get("remaining")), ("Decisions", d.get("decisions")),
+             ("Open questions", d.get("open_questions")), ("Files", d.get("artifacts")), ("Limits", d.get("constraints"))]
+    return "\n\n".join(f"{h}\n" + "\n".join(f"- {x}" for x in v) for h, v in parts if v)
 
 
 def record_view(P: Palace, id_: str) -> dict[str, Any]:
@@ -272,15 +331,15 @@ def record_view(P: Palace, id_: str) -> dict[str, Any]:
         outs = c.execute("SELECT result, COUNT(*) n FROM outcomes WHERE target=? GROUP BY result", (id_,)).fetchall()
         from palace.keeper.recall import band_of
         a, band = band_of(c, id_, P.clock())
-        return {**{k: r[k] for k in r.keys() if k != "rowid"}, "sources_v": srcs, "derived": derived, "outcomes": {o["result"]: o["n"] for o in outs},
-                "attention": round(a, 2), "band": band, "scope_words": "Open to all agents" if db.is_open_flags(r["flags"]) else "Restricted: " + r["flags"].replace(",", ", ")}
+        return {**{k: r[k] for k in r.keys() if k != "rowid"}, "title": db.name_of(r), "text": _plain(r), "sources_v": srcs, "derived": derived, "outcomes": {o["result"]: o["n"] for o in outs},
+                "attention": round(a, 2), "band": band, "scope_words": "Private" if not db.is_open_flags(r["flags"]) else f"Agents in {r['rooms'].replace(',', ', ')}" if r["rooms"] else "All agents"}
 
 
 def sessions_view(P: Palace) -> dict[str, Any]:
     with P.pools.full().conn() as c:
         cards = c.execute("SELECT id,title,room,recorded,status FROM items WHERE kind='session_card' AND status='active' ORDER BY recorded DESC LIMIT 30").fetchall()
-        hand = c.execute("SELECT id,title,room,recorded,status,meta FROM items WHERE kind='handoff' ORDER BY recorded DESC LIMIT 50").fetchall()
-        return {"cards": [dict(x) for x in cards], "handoffs": [{**dict(x), "meta": json.loads(x["meta"])} for x in hand]}
+        hand = c.execute("SELECT id,kind,text,title,room,recorded,status,meta FROM items WHERE kind='handoff' ORDER BY recorded DESC LIMIT 50").fetchall()
+        return {"cards": [dict(x) for x in cards], "handoffs": [{**dict(x), "title": db.name_of(x), "meta": json.loads(x["meta"])} for x in hand]}
 
 
 def import_report(P: Palace) -> dict[str, Any]:
@@ -291,3 +350,27 @@ def import_report(P: Palace) -> dict[str, Any]:
         rows.setdefault(d["source"], {}).update(d)
     return {"sources": len(rows), "suppressed": sum(1 for v in rows.values() if v.get("suppressed")),
             "recent": [{"source": k, **{x: v.get(x) for x in ("ulid", "suppressed")}} for k, v in list(rows.items())[-30:]]}
+
+
+def helpers(P: Palace) -> list[dict[str, Any]]:
+    """The model servers on this Mac and what each one offers now; `models` is None when a server is off."""
+    now = getattr(P.router.p, "base", None), getattr(P.router.p, "model", None)
+    return [{"name": name, "url": url, "models": router.provider(P.home, url, None).models(), "now": now[1] if url == now[0] else None} for url, name in router.servers().items()]
+
+
+def set_helper(P: Palace, step: str | None, url: str, model: str) -> None:
+    """Use another local model from now on. It must answer first, so a bad choice changes nothing."""
+    P.gate.require_stepup(step)
+    if url not in router.servers():
+        raise invalid("Choose a model from the list.")
+    p = router.provider(P.home, url, model)
+    if model not in (p.models() or []):
+        raise invalid("That model is not available now.")
+    if not p.chat("You are a test.", "Reply with the word OK.", 20):
+        raise PalaceError("MODEL_DOWN", "That model did not answer, so nothing changed. It can be too large, or not a chat model.")
+    f = P.home / "model.json"
+    tmp = f.with_suffix(".tmp")
+    tmp.write_text(json.dumps({"url": url, "model": model}))
+    tmp.replace(f)
+    P.router.p = p
+    P.gate.audit("owner", "model", [])

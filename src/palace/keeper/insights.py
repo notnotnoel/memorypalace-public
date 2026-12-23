@@ -5,6 +5,7 @@ import json
 from typing import TYPE_CHECKING, Any
 
 from palace.keeper.budget import tokens
+from palace.store import db
 
 if TYPE_CHECKING:
     from palace.keeper.service import Palace
@@ -36,7 +37,8 @@ def overview(P: Palace) -> dict[str, Any]:
     last_job = _rows(P, "SELECT MAX(ts) t FROM audit")[0]["t"]
     drill = P.home / "reports" / "drill.json"
     d = json.loads(drill.read_text()) if drill.exists() else None
-    return {"records": h["records"], "active": by_status.get("active", 0), "archived": by_status.get("archived", 0), "superseded": by_status.get("superseded", 0),
+    man = json.loads(P.vault.read_text("manifest.json") or "{}")
+    return {"last_backup": man.get("when"), "records": h["records"], "active": by_status.get("active", 0), "archived": by_status.get("archived", 0), "superseded": by_status.get("superseded", 0),
             "tokens": tok, "new7": new7, "waiting": waiting, "last_activity": last_job, "drill": d, "backup_set": bool(d)}
 
 
@@ -53,14 +55,16 @@ def latest(P: Palace, kind: str = "", room: str = "", limit: int = 40) -> list[d
     if kind:
         cond.append("kind=?")
         a.append(kind)
+    elif room:  # a room shows all it holds, but not the raw notes
+        cond.append("kind<>'observation'")
     else:
         cond.append(f"kind IN ({','.join('?' * 6)})")
         a += list(LATEST_KINDS[:6])
     if room:
         cond.append("room=?")
         a.append(room)
-    rows = _rows(P, f"SELECT id,kind,room,status,title,flags,author,recorded FROM items WHERE {' AND '.join(cond)} ORDER BY recorded DESC LIMIT ?", *a, limit)
-    return [{k: r[k] for k in r.keys()} for r in rows]
+    rows = _rows(P, f"SELECT id,kind,room,status,title,flags,author,recorded,text FROM items WHERE {' AND '.join(cond)} ORDER BY recorded DESC LIMIT ?", *a, limit)
+    return [{**{k: r[k] for k in r.keys() if k != "text"}, "title": db.name_of(r)} for r in rows]
 
 
 def clients(P: Palace) -> list[dict[str, Any]]:
@@ -73,6 +77,6 @@ def clients(P: Palace) -> list[dict[str, Any]]:
         p = P.gate.passport(name)
         if p is None:
             continue
-        out.append({"agent": name, "rooms": ", ".join(sorted(p.rooms)), "read": p.read.level, "backing": p.backing.value,
+        out.append({"agent": name, "rooms": sorted(p.rooms), "read": p.read.level, "built_in": p.channel.kind == "socket", "backing": p.backing.value,
                     "calls7": calls.get(name, 0), "last_seen": seen.get(name)})
     return out

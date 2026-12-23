@@ -25,16 +25,10 @@ EXIT = {"STEPUP_REQUIRED": 3, "FORBIDDEN": 3, "NOT_FOUND": 4}
 
 
 def _palace(home: Path | None, embed: bool = False):
-    from palace.keeper.router import Omlx, Router
+    from palace.keeper.router import chosen
     from palace.keeper.service import Palace
-    cfg = Palace(home or DEFAULT_HOME, embed=False).config() if False else {}
-    _ = cfg
     h = home or DEFAULT_HOME
-    prov = None
-    if os.environ.get("PALACE_OMLX_URL"):
-        prov = Omlx(os.environ["PALACE_OMLX_URL"], os.environ.get("PALACE_MODEL"), os.environ.get("PALACE_EMBED_MODEL"), os.environ.get("OMLX_API_KEY"))
-    P = Palace(h, provider=prov, embed=embed)
-    _ = Router
+    P = Palace(h, provider=chosen(h), embed=embed)
     return P
 
 
@@ -328,16 +322,26 @@ def sync(vault_dir: Path, map_path: Annotated[Path, typer.Option("--map")], home
 
 @app.command()
 def backup(dest: Path, home: HOME = DEFAULT_HOME, json_: JSON = False):
-    """Back up the vault (restic if installed, otherwise an unencrypted tar fallback)."""
+    """Back up the vault (encrypted if config.toml has backup_recipient; see palace backup-key)."""
     from palace.keeper import backup as B
     run(home, json_, lambda P: B.backup(P, dest))
 
 
+@app.command("backup-key")
+def backup_key():
+    """Make the backup key once. Put the public line in config.toml; keep the private file in your password manager, then delete it here."""
+    from palace.keeper import sealed
+    typer.echo(f'backup_recipient = "{sealed.keygen(name="backup")}"   # put this line at the top of config.toml')
+    typer.echo(f"Private key: {sealed.OWNER_DIR / 'backup-identity.txt'}  Without it nobody can open the backups.")
+
+
 @app.command()
 def restore(src: Path, to: Path, home: HOME = DEFAULT_HOME, json_: JSON = False):
-    """Restore the newest backup into an empty folder, applying the forget ledger first."""
+    """Restore the newest backup into an empty folder, applying the forget ledger first. Asks for the backup key if the backup is encrypted."""
     from palace.keeper import backup as B
-    typer.echo(json.dumps({"restored_to": str(B.restore(src, to))}) if json_ else f"Restored to {B.restore(src, to)}")
+    key = os.environ.get("PALACE_BACKUP_KEY") or (typer.prompt("Backup key", hide_input=True) if any(src.glob("*.age")) else None)
+    out = B.restore(src, to, key)
+    typer.echo(json.dumps({"restored_to": str(out)}) if json_ else f"Restored to {out}")
 
 
 @app.command()

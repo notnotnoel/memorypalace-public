@@ -1,11 +1,7 @@
-{% extends "base.html" %}{% block title %}Latest{% endblock %}{% block h1 %}Latest items{% endblock %}
+{% extends "base.html" %}{% import "ui.html" as ui with context %}{% block title %}{{ room or "Newest" }}{% endblock %}{% block h1 %}{{ room or "Newest memories" }}{% endblock %}
 {% block body %}
-<form method="get" action="/latest"><label for="kind">Class</label>
-<select id="kind" name="kind"><option value="">Beliefs, facts and more</option>{% for k in kinds %}<option value="{{ k }}" {% if k == kind %}selected{% endif %}>{{ k }}</option>{% endfor %}</select>
-<input type="hidden" name="room" value="{{ room }}"> <button type="submit">Show</button></form>
-<h2>{{ rows|length }} item(s){% if room %} in {{ room }}{% endif %}</h2>
-{% if not rows %}<p>No items found.</p>{% endif %}
-<ul class="plain">{% for r in rows %}<li class="card"><a href="/record/{{ r.id }}">{{ r.title or "(empty)" }}</a>
-<span class="tag">{{ r.kind }}</span> {% if r.status == "superseded" %}<span class="tag">replaced by a newer item</span>{% endif %}
-{% if r.flags %}<span class="tag">restricted</span>{% endif %} <span class="muted">{{ r.room }} · {{ r.author }} · {{ r.recorded|int|timestamp }}</span></li>{% endfor %}</ul>
+<form method="get" action="/latest" class="card"><label for="kind">Type</label>
+<select id="kind" name="kind"><option value="">{{ "All" if room else "Facts, conclusions and notes" }}</option>{% for k in kinds %}<option value="{{ k }}" {% if k == kind %}selected{% endif %}>{{ k|kind }}</option>{% endfor %}</select>
+{% if room %}<input type="hidden" name="room" value="{{ room }}">{% endif %}<p class="end"><button class="secondary" type="submit">Show</button></p></form>
+{% if rows %}<div class="list">{% for r in rows %}{{ ui.memory(r) }}{% endfor %}</div>{% else %}<p class="empty">Nothing here yet.</p>{% endif %}
 {% endblock %}

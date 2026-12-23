@@ -1,21 +1,44 @@
-{% extends "base.html" %}{% block title %}Overview{% endblock %}{% block h1 %}Overview{% endblock %}
+{% extends "base.html" %}{% import "ui.html" as ui with context %}{% block title %}Overview{% endblock %}{% block h1 %}Overview{% endblock %}
+{% block lede %}{% endblock %}
+{% macro tile(icon, name, what, href="", sheet="") %}{% if sheet %}<button type="button" class="tile" popovertarget="{{ sheet }}">{% else %}<a class="tile" href="{{ href }}">{% endif %}
+<span class="badge">{{ ui.ico(icon) }}</span><b>{{ name }}</b><small>{{ what }}</small>{% if sheet %}</button>{% else %}</a>{% endif %}{% endmacro %}
 {% block body %}
-<div class="card"><p><strong>Status: {{ state }}</strong></p>
-{% if problems %}<ul>{% for p in problems %}<li>{{ p }}</li>{% endfor %}</ul>{% endif %}
-<ul class="plain"><li>Model: {{ h.model }}</li><li>Jobs waiting for the Keeper: {{ h.queued_jobs }} (oldest {{ h.oldest_job_age_s }} s)</li>
-<li>Index check: {% if problems %}{{ problems|length }} problem(s){% else %}all clear{% endif %}</li></ul></div>
-<h2>What the Palace holds</h2>
-<table><caption class="muted">Counts of active items</caption><tbody>
-<tr><th scope="row">Active records</th><td>{{ o.active }}</td></tr>
-<tr><th scope="row">New in the last 7 days</th><td>{{ o.new7 }}</td></tr>
-<tr><th scope="row">Tokens held (about)</th><td>{{ o.tokens }}</td></tr>
-<tr><th scope="row">Archived</th><td>{{ o.archived }}</td></tr>
-<tr><th scope="row">Replaced by newer items</th><td>{{ o.superseded }}</td></tr>
-<tr><th scope="row">Waiting for your review</th><td>{% if o.waiting %}<a href="/review">{{ o.waiting }}</a>{% else %}0{% endif %}</td></tr>
-<tr><th scope="row">Last client activity</th><td>{% if o.last_activity %}{{ ((now - o.last_activity) / 3600)|round(1) }} h ago{% else %}none yet{% endif %}</td></tr>
-</tbody></table>
-<h2>Backup</h2>
-<div class="card">{% if o.drill %}<p>Last restore drill: <strong>{{ "passed" if o.drill.ok else "FAILED" }}</strong> at {{ o.drill.when }}. <a href="/drill">Details</a></p>
-{% else %}<p><strong>No backup check yet.</strong> Run <code>palace backup &lt;folder&gt;</code>, then <code>palace drill</code>. <a href="/drill">Details</a></p>{% endif %}</div>
-<p><a class="btn secondary" href="/">Refresh</a> <a class="btn secondary" href="/connect">Connect a client</a> <a class="btn secondary" href="/latest">Latest items</a></p>
+<div class="list"><div class="row"><span class="dot {{ '' if good else 'bad' }}"></span><span class="grow"><b>{{ state }}</b><small>Last backup: {{ o.last_backup|iso }}</small></span></div>
+{% for p in problems[:5] %}<div class="row"><small>{{ p }}</small></div>{% endfor %}
+<a class="row" href="/review"><span class="grow"><b>{% if needs %}{{ needs }} thing{{ '' if needs == 1 else 's' }} need{{ 's' if needs == 1 else '' }} you{% else %}Nothing needs you{% endif %}</b></span>{% if needs %}<span class="tag warn">Open</span>{% endif %}{{ ui.ico('go') }}</a></div>
+<section class="card chat" id="chat" aria-label="Chat with the helper model">
+<div class="mhead"><a href="/model"><b>Helper model</b><small>{{ model.split('/')[-1] if model != 'rules-only' else 'Not set up' }}</small></a>
+{% if turns %}<form method="post" action="/chat">{{ ui.token() }}<button class="secondary" type="submit" name="do" value="clear">Clear</button></form>{% endif %}<span class="tag {{ 'ok' if ready }}">{{ 'Ready' if ready else 'Inactive' }}</span></div>
+{% macro talk(ts) %}{% for t in ts %}<p class="me"><span class="sr">You: </span>{{ t.q }}</p><div class="it"><p class="text"><span class="sr">Helper: </span>{{ t.a }}</p>{% for s in t.sources %}<a href="/record/{{ s.id }}">{{ s.title }}</a>{% endfor %}</div>{% endfor %}{% endmacro %}
+{% if turns|length > 3 %}<details><summary>Earlier</summary>{{ talk(turns[:-3]) }}</details>{% endif %}<div id="talk">{{ talk(turns[-3:]) }}</div>
+{% if ready %}<form method="post" action="/chat" class="composer" id="say">{{ ui.token() }}<label class="sr" for="q">Message to the helper model</label>
+<input id="q" name="q" required maxlength="500" placeholder="Ask about your memories" autocomplete="off" {% if turns %}autofocus{% endif %}><button type="submit" class="send" aria-label="Send">{{ ui.ico('up') }}</button></form>
+<script>document.getElementById('say').addEventListener('submit',e=>{const b=e.target.querySelector('button'),q=document.getElementById('q'),t=document.getElementById('talk');if(b.disabled)return e.preventDefault();b.disabled=true;q.readOnly=true;
+for(const [c,s] of [['me',q.value],['it wait','Thinking…']]){const p=document.createElement('p');p.className=c;p.textContent=s;t.append(p)}setTimeout(()=>q.value='')});addEventListener('pageshow',e=>e.persisted&&location.reload())</script>
+{% else %}<p class="muted">The helper model does not answer now. <a href="/model">See why</a>, or use <a href="/records">Find</a>.</p>{% endif %}</section>
+<h2>What do you want to do?</h2>
+<div class="tiles">
+{{ tile('add', 'Add a memory', 'Save a fact or decision', sheet='add-memory') }}
+{{ tile('find', 'Find a memory', 'Search, change, share or delete', '/records') }}
+{{ tile('room', 'Make a room', 'One for each project', sheet='make-room') }}
+{{ tile('agent', 'Connect an agent', 'Let an AI tool use this memory', sheet='connect-agent') }}
+{{ tile('tune', 'Change agent access', 'Choose its rooms, or remove it', '/connect') }}
+{{ tile('yes', 'Answer requests', (waiting|length ~ ' waiting') if waiting else 'No agent is waiting', '/access') }}
+{{ tile('lock', 'Close private data', (open|length ~ ' open now') if open else 'All closed now', sheet='close-all') }}
+{{ tile('backup', 'Back up now', 'Make a safe copy', sheet='back-up') }}
+</div>
+<h2>In your memory</h2>
+<div class="tiles">
+{% for n, label, href in [(o.active, 'Memories', '/latest'), (o.new7, 'New in 7 days', '/latest'), (rooms|length, 'Rooms', '/map'), (agents, 'Agents', '/connect')] %}<a class="tile" href="{{ href }}"><span class="n">{{ "{:,}".format(n) }}</span><small>{{ label }}</small></a>{% endfor %}
+</div>
+<details><summary>What is each page for?</summary>
+{% for group, pages in nav if group != 'Overview' %}<h2>{{ group }}</h2><div class="list">{% for path, name, text in pages %}<a class="row" href="{{ path }}"><span class="grow"><b>{{ name }}</b><small>{{ text }}</small></span>{{ ui.ico('go') }}</a>{% endfor %}</div>{% endfor %}</details>
+{{ ui.remember_sheet(rooms) }}{{ ui.room_sheet() }}{{ ui.connect_sheet(rooms) }}
+{% call ui.sheet('close-all', 'Close private data', 'This stops each yes you gave. Agents can ask again.') %}
+{% if open %}<div class="list">{% for a in open %}<div class="row"><span class="grow"><b>{{ a.topic }}</b><small>{{ a.agent }}, until {{ a.until|timestamp }}</small></span></div>{% endfor %}</div>
+<form method="post" action="/access/stop-all">{{ ui.token() }}<p class="end"><button type="submit" class="danger">Close all</button></p></form>
+{% else %}<p>No agent can read private data now. There is nothing to close.</p>{% endif %}{% endcall %}
+{% call ui.sheet('back-up', 'Back up now') %}
+{% if folder %}<p>This saves a copy in the folder “{{ folder.name }}”. It can take a minute.</p><form method="post" action="/drill">{{ ui.token() }}<p class="end"><button type="submit" name="do" value="backup">Back up</button></p></form>
+{% else %}<p>No backup folder is set, and backups are not encrypted yet. Ask your agent to set this up first.</p>{% endif %}{% endcall %}
 {% endblock %}
